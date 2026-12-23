@@ -873,7 +873,7 @@ class CentralMidi_DB {
             $ano = (int) date('Y');
         }
         $sql = $wpdb->prepare(
-            "SELECT product_id FROM {$table_name} WHERE mes_lancamento = %d AND ano_lancamento = %d AND publicado = 1 ORDER BY created_at DESC, product_id DESC LIMIT %d",
+            "SELECT product_id FROM {$table_name} WHERE mes_lancamento = %d AND ano_lancamento = %d AND publicado = 1 AND product_id IN (SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish') ORDER BY created_at DESC, product_id DESC LIMIT %d",
             absint($month),
             absint($ano),
             absint($limit)
@@ -891,7 +891,7 @@ class CentralMidi_DB {
             $ano = (int) date('Y');
         }
         $sql = $wpdb->prepare(
-            "SELECT COUNT(*) FROM {$table_name} WHERE mes_lancamento = %d AND ano_lancamento = %d AND publicado = 1",
+            "SELECT COUNT(*) FROM {$table_name} WHERE mes_lancamento = %d AND ano_lancamento = %d AND publicado = 1 AND product_id IN (SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish')",
             absint($month),
             absint($ano)
         );
@@ -1781,6 +1781,28 @@ class CentralMidi_DB {
         });
 
         return $pairs;
+    }
+
+    /**
+     * Tira da raiz de /demos/ (ou de sem_cadastro/ e verificar/) a demo lançada e
+     * leva para a pasta do mês: ali ficam só as que ainda não foram lançadas.
+     *
+     * @return string Caminho a gravar no banco (o mesmo, se não deu para mover).
+     */
+    public static function arquivar_demo($path, $mes, $ano) {
+        global $wpdb;
+
+        if (!preg_match('#^/demos/(?:(?:verificar|sem_cadastro)/)?([^/]+)$#', $path, $m) || $mes < 1 || $mes > 12 || $ano < 2000) {
+            return $path;
+        }
+        $base = rtrim(ABSPATH, '/');
+        $novo = sprintf('/demos/%02d%04d/%s', $mes, $ano, $m[1]);
+        $usos = $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . self::table_name() . ' WHERE BINARY demo_audio = %s', $path));
+        if ('0' !== (string) $usos || !is_file($base . $path) || file_exists($base . $novo) || !wp_mkdir_p(dirname($base . $novo))) {
+            return $path;
+        }
+
+        return @rename($base . $path, $base . $novo) ? $novo : $path;
     }
 
     /**

@@ -88,6 +88,12 @@ while (have_posts()) : the_post();
                         <?php endif; ?>
                     </div>
 
+                    <?php if (current_user_can('manage_options')) : ?>
+                        <a href="<?php echo esc_url(get_edit_post_link($product_id)); ?>" class="cm-product-editar">
+                            <i class="ri-edit-line"></i> Editar MIDI
+                        </a>
+                    <?php endif; ?>
+
                     <h1 class="cm-product-title"><?php echo esc_html($clean_title); ?></h1>
 
                     <?php if (!empty($artista_nome)) : ?>

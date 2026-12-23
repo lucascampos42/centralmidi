@@ -6222,6 +6222,25 @@ body.single-product #main {
 }
 
 /* Compartilhar */
+/* Atalho de edição, só para administradores */
+.cm-product-editar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    margin-bottom: 12px;
+    padding: 0 14px;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+    color: var(--cm-text-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.cm-product-editar:hover {
+    color: var(--cm-accent-primary);
+}
+
 .cm-product-share {
     display: flex;
     align-items: center;

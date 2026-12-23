@@ -14,6 +14,12 @@ class CentralMidi_Admin {
         add_action('admin_enqueue_scripts', array($this, 'enqueue_admin_assets'));
         add_action('add_meta_boxes', array($this, 'add_meta_box'));
         add_action('save_post_product', array($this, 'save_meta_box'));
+        // Sem isto o MP3 escolhido na edição do produto não chega ao servidor.
+        add_action('post_edit_form_tag', function ($post) {
+            if ('product' === $post->post_type) {
+                echo ' enctype="multipart/form-data"';
+            }
+        });
 
         add_action('wp_ajax_centralmidi_midis_table', array($this, 'handle_midis_table_ajax'));
         add_action('wp_ajax_centralmidi_midis_save', array($this, 'handle_midis_save_ajax'));
@@ -830,9 +836,9 @@ class CentralMidi_Admin {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 10px 0;">
             <div>
                 <label for="centralmidi_demo_audio" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e('Áudio Demo MP3 (prévia no catálogo)', 'centralmidi'); ?></label>
-                <input type="url" id="centralmidi_demo_audio" name="_centralmidi_demo_audio" value="<?php echo esc_url($demo_audio); ?>" style="width:100%;margin-bottom:6px;" placeholder="ex.: The-Realm-Awakens.mp3 ou https://.../demo.mp3" />
+                <input type="text" id="centralmidi_demo_audio" name="_centralmidi_demo_audio" value="<?php echo esc_attr($demo_audio); ?>" style="width:100%;margin-bottom:6px;" placeholder="ex.: /demos/122026/Artista_-_Musica.mp3" />
                 <input type="file" id="centralmidi_demo_audio_file" name="_centralmidi_demo_audio_file" accept=".mp3,audio/mpeg" style="width:100%;" />
-                <p class="description"><?php esc_html_e('Envie o MP3 pelo formulário (vai para midis/&lt;ano&gt;&lt;mês&gt;/) ou cole a URL/nome do arquivo enviado via FTP. É o áudio que os clientes ouvem no catálogo e no player.', 'centralmidi'); ?></p>
+                <p class="description"><?php esc_html_e('Envie o MP3 pelo formulário (vai para demos/&lt;mês&gt;&lt;ano&gt;/) ou cole o caminho do arquivo enviado via FTP, começando com /demos/. É o áudio que os clientes ouvem no catálogo e no player.', 'centralmidi'); ?></p>
             </div>
 
             <div>
@@ -900,9 +906,13 @@ class CentralMidi_Admin {
                         <input type="radio" name="_centralmidi_classificacao" value="L" <?php checked($classificacao, 'L'); ?>> 
                         <strong>#L</strong> — <?php esc_html_e('MIDI somente com Letra sincronizada', 'centralmidi'); ?>
                     </label>
-                    <label style="display:block;cursor:pointer;">
+                    <label style="display:block;margin-bottom:6px;cursor:pointer;">
                         <input type="radio" name="_centralmidi_classificacao" value="RLM" <?php checked($classificacao, 'RLM'); ?>> 
                         <strong>#RLM</strong> — <?php esc_html_e('MIDI com Melodia e Letra sincronizada', 'centralmidi'); ?>
+                    </label>
+                    <label style="display:block;cursor:pointer;">
+                        <input type="radio" name="_centralmidi_classificacao" value="" <?php checked($classificacao, ''); ?>> 
+                        <strong><?php esc_html_e('Sem Letra/Melodia', 'centralmidi'); ?></strong> — <?php esc_html_e('só o instrumental', 'centralmidi'); ?>
                     </label>
                 </div>
             </div>
@@ -964,8 +974,8 @@ class CentralMidi_Admin {
 
         $mes        = isset($_POST['_centralmidi_mes_lancamento']) ? absint($_POST['_centralmidi_mes_lancamento']) : 0;
         $ano        = isset($_POST['_centralmidi_ano_lancamento']) ? absint($_POST['_centralmidi_ano_lancamento']) : (int) date('Y');
-        $class      = isset($_POST['_centralmidi_classificacao']) ? CentralMidi_DB::sanitize_classificacao(sanitize_text_field(wp_unslash($_POST['_centralmidi_classificacao']))) : 'M';
-        $demo_audio   = isset($_POST['_centralmidi_demo_audio']) ? esc_url_raw(wp_unslash($_POST['_centralmidi_demo_audio'])) : '';
+        $class      = isset($_POST['_centralmidi_classificacao']) ? CentralMidi_DB::sanitize_classificacao(sanitize_text_field(wp_unslash($_POST['_centralmidi_classificacao']))) : '';
+        $demo_audio   = isset($_POST['_centralmidi_demo_audio']) ? sanitize_text_field(wp_unslash($_POST['_centralmidi_demo_audio'])) : '';
         $publicado    = isset($_POST['_centralmidi_publicado']) ? 1 : 0;
 
         if (empty($mes)) {
@@ -978,24 +988,27 @@ class CentralMidi_Admin {
             if ('mp3' === $ext) {
                 $safe_name   = sanitize_file_name($orig_name);
                 $mes_pad     = str_pad($mes, 2, '0', STR_PAD_LEFT);
-                $folder_rel  = "midis/{$ano}{$mes_pad}/";
+                $folder_rel  = "demos/{$mes_pad}{$ano}/";
                 $folder_abs  = ABSPATH . $folder_rel;
 
                 if (!is_dir($folder_abs)) {
                     wp_mkdir_p($folder_abs);
                     @chmod($folder_abs, 0775);
                 }
+                $safe_name = wp_unique_filename($folder_abs, $safe_name);
 
                 if (is_uploaded_file($_FILES['_centralmidi_demo_audio_file']['tmp_name'])) {
                     $target_dest = $folder_abs . $safe_name;
                     if (copy($_FILES['_centralmidi_demo_audio_file']['tmp_name'], $target_dest)) {
                         @unlink($_FILES['_centralmidi_demo_audio_file']['tmp_name']);
                         @chmod($target_dest, 0664);
-                        $demo_audio = $safe_name;
+                        $demo_audio = '/' . $folder_rel . $safe_name;
                     }
                 }
             }
         }
+
+        $demo_audio = CentralMidi_DB::arquivar_demo($demo_audio, $mes, $ano);
 
         CentralMidi_DB::upsert($post_id, array(
             'artista_id'     => $artista_id,

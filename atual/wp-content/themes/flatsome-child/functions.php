@@ -1948,6 +1948,8 @@ function cm_admin_create_product_from_orphan_ajax() {
         }
     }
 
+    $path = CentralMidi_DB::arquivar_demo($path, $num_mes, $num_ano);
+
     $now = current_time('mysql');
     $wpdb->insert(
         CentralMidi_DB::table_name(),

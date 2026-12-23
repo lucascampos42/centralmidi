@@ -748,3 +748,21 @@ Agora só há o link do Flatsome, e o child troca a versão dele por `filemtime`
 
 **Armadilha:** depois de publicar CSS, confira em produção a página que tinha o
 defeito, não uma parecida, e veja se a URL do arquivo mudou de versão.
+
+## 3.9 Pasta `demos/` organizada e edição do MIDI corrigida (2026-12-23, em produção)
+
+- `demos/A/`…`Z/` e `0-9/`: acervo antigo (09/2025), pela primeira letra do arquivo.
+- `demos/MMAAAA/`: lançados por mês. `demos/sem_cadastro/`: ainda não lançados.
+  `demos/verificar/`: nomes iguais com áudio diferente, à espera de escolha.
+- `CentralMidi_DB::arquivar_demo()` leva a demo lançada (raiz, `sem_cadastro/` ou
+  `verificar/`) para a pasta do mês e devolve o caminho a gravar.
+- `demos/.htaccess` (só no servidor) leva o endereço antigo da raiz à pasta da letra.
+- Repetidos (mesmo título e áudio, endereço com número sobrando) saíram: 2.117
+  apagados e 19 com venda em rascunho. `v-2` é segunda versão e não é repetido.
+- "Editar MIDI" na página do produto, só para `manage_options`. No metabox, o campo
+  da demo era `type="url"` (recusava `/demos/...`), o formulário não tinha
+  `enctype` para enviar MP3 e a falta de Letra/Melodia era gravada como `M`.
+- A lista de lançamentos da home ignora produto que não está publicado.
+
+**Armadilha:** o servidor diferencia maiúsculas e o MariaDB não. Para saber se uma
+demo está em uso, comparar com `BINARY demo_audio`.

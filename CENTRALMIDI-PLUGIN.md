@@ -129,7 +129,7 @@ pelo plugin.
 - `apply_demo_filter($mode, $search, &$join, &$where)` — filtro de busca por demo.
 - `count_products_with_demo()`, `get_duplicated_demo_urls()` — auditoria.
 
-O metabox aceita upload (grava em `midis/<ano><mes>/`) ou URL/nome manual.
+O metabox aceita upload (grava em `demos/<mes><ano>/`) ou URL/nome manual.
 
 ## Shortcode `[centralmidi_catalogo]`
 
