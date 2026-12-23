@@ -3459,19 +3459,6 @@ body.page-id-119341 .section-title b {
     transition: color 0.2s ease;
 }
 
-.cm-top-whatsapp {
-    color: #25d366 !important;
-}
-
-.cm-top-whatsapp:hover {
-    color: #20ba5a !important;
-    text-decoration: none !important;
-}
-
-.cm-top-whatsapp i {
-    font-size: 13px;
-}
-
 .cm-top-socials {
     display: flex;
     align-items: center;
