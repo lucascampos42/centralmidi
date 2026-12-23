@@ -3702,8 +3702,8 @@ html body .cm-musica.playing {
 }
 
 .cm-musica-capa {
-  flex: 0 0 72px;
-  height: 72px;
+  flex: 0 0 88px;
+  height: 88px;
   border-radius: 10px;
   overflow: hidden;
 }
@@ -3720,7 +3720,7 @@ html body .cm-musica.playing {
   height: 100%;
   background: var(--cm-accent-primary-subtle);
   color: var(--cm-acao);
-  font-size: 28px;
+  font-size: 34px;
 }
 
 .cm-musica-dados {
@@ -3728,15 +3728,15 @@ html body .cm-musica.playing {
   min-width: 0;
 }
 
-.cm-musica-artista,
-.cm-musica-artista a {
+html body .cm-musica .cm-musica-artista,
+html body .cm-musica .cm-musica-artista a {
   color: var(--cm-text-muted);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
 }
 
-.cm-musica-artista a:hover {
+html body .cm-musica .cm-musica-artista a:hover {
   color: var(--cm-acao);
 }
 
