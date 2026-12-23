@@ -147,17 +147,13 @@ function enqueue_child_theme_style_and_scripts() {
     wp_enqueue_style( 'remixicon', 'https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css', array(), '4.3.0' );
     wp_enqueue_style( 'jetbrains-mono', 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap', array(), null );
 
-    // Carrega o style.css principal do Child Theme (com versionamento dinâmico para evitar cache)
-    $style_ver = file_exists($theme_dir . '/style.css') ? filemtime($theme_dir . '/style.css') : '1.0.2';
-    wp_enqueue_style( 'flatsome-child-style', get_stylesheet_uri(), array( 'remixicon', 'jetbrains-mono' ), $style_ver );
-
     // CSS customizado (O visual moderno) - Carrega globalmente para manter a consistência visual
     $css_ver = file_exists($theme_dir . '/assets/css/custom-style.css') ? filemtime($theme_dir . '/assets/css/custom-style.css') : '1.0';
     wp_enqueue_style('custom-modern-style', $theme_uri . '/assets/css/custom-style.css', array(), $css_ver);
 
     // CSS isolado do Player de Áudio Global e Playlist Drawer
     $player_css_ver = file_exists($theme_dir . '/assets/css/player.css') ? filemtime($theme_dir . '/assets/css/player.css') : '1.0';
-    wp_enqueue_style('centralmidi-player-style', $theme_uri . '/assets/css/player.css', array('flatsome-child-style'), $player_css_ver);
+    wp_enqueue_style('centralmidi-player-style', $theme_uri . '/assets/css/player.css', array(), $player_css_ver);
 
     // Script customizado (áudio, busca moderna e interações globais)
     $js_ver = file_exists($theme_dir . '/assets/js/custom-script.js') ? filemtime($theme_dir . '/assets/js/custom-script.js') : '1.0';
@@ -187,6 +183,14 @@ function enqueue_child_theme_style_and_scripts() {
     ));
 }
 add_action('wp_enqueue_scripts', 'enqueue_child_theme_style_and_scripts');
+
+// O Flatsome já carrega este style.css, mas com versão fixa: o Cloudflare servia a cópia antiga por dias
+add_action('wp_enqueue_scripts', function() {
+    $estilo = wp_styles()->query('flatsome-style');
+    if ($estilo) {
+        $estilo->ver = filemtime(get_stylesheet_directory() . '/style.css');
+    }
+}, 101);
 
 // 4. AJAX Handler para segurança (verifica nonce)
 add_action('wp_ajax_cmidi_add_to_cart', 'cmidi_ajax_add_to_cart');
@@ -464,7 +468,7 @@ function cmidi_rlm_notice() {
     echo '#M = Midis somente com Melodia<br>';
     echo '#L = Midis somente com Letra sincronizada<br>';
     echo '#RLM = Midis com Melodia e Letra sincronizada<br>';
-    echo 'Sem letra/melodia = Midi só com o instrumental';
+    echo 'Sem Letra/Melodia = Midi só com o instrumental';
     echo '</div>';
 }
 

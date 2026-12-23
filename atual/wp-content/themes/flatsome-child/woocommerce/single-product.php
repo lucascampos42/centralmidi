@@ -80,7 +80,7 @@ while (have_posts()) : the_post();
                 <div class="cm-product-card-hero">
                     <div class="cm-product-meta-badges">
                         <span class="cm-badge cm-badge-format"><i class="ri-file-music-line"></i> <?php echo esc_html($formato ?: 'MIDI'); ?></span>
-                        <span class="cm-badge cm-badge-rlm"><?php echo esc_html(array('L' => 'Letra', 'M' => 'Melodia', 'RLM' => 'Letra & Melodia')[$classificacao] ?? 'Sem letra/melodia'); ?></span>
+                        <span class="cm-musica-tipo cm-musica-tipo--<?php echo esc_attr($classificacao ? strtolower($classificacao) : 'vazio'); ?>"><?php echo esc_html(array('L' => 'Letra', 'M' => 'Melodia', 'RLM' => 'Letra & Melodia')[$classificacao] ?? 'Sem Letra/Melodia'); ?></span>
                         <?php if (!empty($genero_nome)) : ?>
                             <a href="<?php echo esc_url($genero_link); ?>" class="cm-badge cm-badge-genre">
                                 <i class="ri-disc-line"></i> <?php echo esc_html($genero_nome); ?>
@@ -138,7 +138,7 @@ while (have_posts()) : the_post();
 
                                 <div class="cm-player-main-col">
                                     <div class="cm-player-track-meta">
-                                        <span class="cm-track-status-text">Clique para ouvir a demonstração</span>
+                                        <span class="cm-track-status-text">Ouvir a demonstração</span>
                                         <div class="cm-player-time">
                                             <span class="cm-product-player-cur">00:00</span>
                                             <span class="cm-product-player-sep">/</span>
@@ -167,11 +167,11 @@ while (have_posts()) : the_post();
                     <div class="cm-product-rlm-box">
                         <div class="cm-rlm-title"><i class="ri-information-line"></i> O que vem neste MIDI</div>
                         <ul class="cm-rlm-list">
-                            <li><i class="<?php echo $tem_letra ? 'ri-check-line' : 'ri-close-line'; ?>"></i> <strong><?php echo $tem_letra ? 'Com letra' : 'Sem letra'; ?></strong><?php echo $tem_letra ? ' sincronizada' : ''; ?></li>
-                            <li><i class="<?php echo $tem_melodia ? 'ri-check-line' : 'ri-close-line'; ?>"></i> <strong><?php echo $tem_melodia ? 'Com melodia' : 'Sem melodia'; ?></strong><?php echo $tem_melodia ? ' gravada' : ''; ?></li>
+                            <li><i class="<?php echo $tem_letra ? 'ri-check-line' : 'ri-close-line'; ?>"></i> <strong<?php echo $tem_letra ? ' class="cm-tem-letra"' : ''; ?>><?php echo $tem_letra ? 'Com Letra' : 'Sem Letra'; ?></strong><?php echo $tem_letra ? ' sincronizada' : ''; ?></li>
+                            <li><i class="<?php echo $tem_melodia ? 'ri-check-line' : 'ri-close-line'; ?>"></i> <strong<?php echo $tem_melodia ? ' class="cm-tem-melodia"' : ''; ?>><?php echo $tem_melodia ? 'Com Melodia' : 'Sem Melodia'; ?></strong><?php echo $tem_melodia ? ' gravada' : ''; ?></li>
                         </ul>
                         <?php if (!$tem_letra && !$tem_melodia) : ?>
-                            <span class="cm-rlm-note">Este arquivo tem só o instrumental: não mostra a letra e não toca a melodia da voz.</span>
+                            <span class="cm-rlm-note">Este arquivo tem só o instrumental: não mostra a Letra e não toca a Melodia da voz.</span>
                         <?php endif; ?>
                     </div>
 
@@ -213,13 +213,6 @@ while (have_posts()) : the_post();
 
                     <!-- Lista de Vantagens e Garantias -->
                     <div class="cm-buy-features">
-                        <div class="cm-feature-item">
-                            <i class="ri-download-cloud-2-line"></i>
-                            <div>
-                                <strong>Download Imediato</strong>
-                                <span>Disponibilizado na sua conta logo após a confirmação.</span>
-                            </div>
-                        </div>
                         <div class="cm-feature-item">
                             <i class="ri-shield-check-line"></i>
                             <div>

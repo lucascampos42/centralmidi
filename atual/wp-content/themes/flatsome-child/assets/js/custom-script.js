@@ -123,7 +123,7 @@
     // Atualiza texto de status em mini-players de produto
     var statusText = card.querySelector ? card.querySelector('.cm-track-status-text') : null;
     if (statusText) {
-      statusText.textContent = isPlaying ? 'Reproduzindo demonstração...' : 'Clique para ouvir a demonstração';
+      statusText.textContent = isPlaying ? 'Tocando a demonstração' : 'Ouvir a demonstração';
     }
   }
 

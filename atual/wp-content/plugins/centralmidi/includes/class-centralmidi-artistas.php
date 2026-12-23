@@ -335,7 +335,7 @@ class CentralMidi_Artistas {
                     #M = Midis somente com Melodia<br>
                     #L = Midis somente com Letra sincronizada<br>
                     #RLM = Midis com Melodia e Letra sincronizada<br>
-                    Sem letra/melodia = Midi só com o instrumental
+                    Sem Letra/Melodia = Midi só com o instrumental
                 </div>
 
                 <!-- Barra de Navegação Alfabética A-Z Instantânea -->

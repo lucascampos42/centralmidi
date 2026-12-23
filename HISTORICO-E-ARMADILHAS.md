@@ -736,3 +736,15 @@ também pelo player da página do produto.
 
 **Armadilha:** a seção de lançamentos é `.section.dark` do Flatsome, que pinta
 títulos de branco: no tema claro o nome da música some se a regra for fraca.
+
+## 3.8 `style.css` carregado duas vezes, com cópia velha no Cloudflare (2026-12-23)
+
+O Flatsome já carrega o `style.css` do child (handle `flatsome-style`), com a
+versão fixa do cabeçalho do tema. O child carregava o mesmo arquivo de novo, com
+`filemtime`. O link do Flatsome vem por último e ficava em cache: a correção do
+celular na página do produto estava no servidor, mas uma cópia de 23/10 a anulava.
+Agora só há o link do Flatsome, e o child troca a versão dele por `filemtime`
+(hook `wp_enqueue_scripts`, prioridade 101).
+
+**Armadilha:** depois de publicar CSS, confira em produção a página que tinha o
+defeito, não uma parecida, e veja se a URL do arquivo mudou de versão.

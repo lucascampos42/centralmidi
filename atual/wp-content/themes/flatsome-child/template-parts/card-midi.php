@@ -70,10 +70,10 @@ $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
         } elseif ($cm_class_upper === 'RLM') {
             $cm_badge_text = 'Letra & Melodia';
         } else {
-            $cm_badge_text = 'Sem letra/melodia';
+            $cm_badge_text = 'Sem Letra/Melodia';
         }
 
-        $cm_tooltip_text = "#M = Midis somente com Melodia\n#L = Midis somente com Letra sincronizada\n#RLM = Midis com Melodia e Letra sincronizada\nSem letra/melodia = Midi só com o instrumental";
+        $cm_tooltip_text = "#M = Midis somente com Melodia\n#L = Midis somente com Letra sincronizada\n#RLM = Midis com Melodia e Letra sincronizada\nSem Letra/Melodia = Midi só com o instrumental";
         ?>
 
         <?php if (has_post_thumbnail($cm_product_id)) : ?>

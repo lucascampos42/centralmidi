@@ -3773,6 +3773,8 @@ html body .cm-musica .cm-musica-titulo a:hover {
   border-radius: 6px;
   background: color-mix(in srgb, var(--tipo) 13%, transparent);
   color: var(--tipo);
+  font-size: 12px;
+  line-height: 1.4;
   font-weight: 700;
 }
 

@@ -5880,6 +5880,7 @@ body.single-product #main {
 .cm-product-meta-badges {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     margin-bottom: 16px;
 }
@@ -5899,12 +5900,6 @@ body.single-product #main {
     background: var(--cm-bg-subtle);
     color: var(--cm-text-secondary);
     border: 1px solid var(--cm-border-subtle);
-}
-
-.cm-badge-rlm {
-    background: rgba(245, 158, 11, 0.12);
-    color: var(--cm-accent-warning);
-    border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
 .cm-badge-genre {
@@ -6222,7 +6217,15 @@ body.single-product #main {
 }
 
 .cm-rlm-list li strong {
-    color: var(--cm-accent-warning);
+    color: var(--cm-text-secondary);
+}
+
+.cm-rlm-list li strong.cm-tem-letra {
+    color: var(--cm-tipo-l);
+}
+
+.cm-rlm-list li strong.cm-tem-melodia {
+    color: var(--cm-tipo-m);
 }
 
 .cm-rlm-note {
@@ -6461,6 +6464,29 @@ body.single-product #main {
 
     .cm-player-time {
         flex-shrink: 0;
+    }
+
+    .cm-player-body {
+        display: flex !important;
+        gap: 14px !important;
+    }
+
+    .cm-player-body .cm-single-play-btn {
+        margin: 0 !important;
+    }
+
+    .cm-player-main-col {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .cm-player-track-meta {
+        flex-wrap: wrap;
+    }
+
+    .cm-track-status-text {
+        overflow: visible !important;
+        white-space: nowrap;
     }
 
     .cm-product-breadcrumb {
