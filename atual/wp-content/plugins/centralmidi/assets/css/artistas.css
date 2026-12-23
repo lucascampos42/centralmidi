@@ -278,7 +278,7 @@
 
 .cmidi-artistas-cards-grid {
     display: grid !important;
-    grid-template-columns: repeat(6, 1fr) !important;
+    grid-template-columns: repeat(8, 1fr) !important;
     gap: 15px !important;
     transition: opacity 0.2s ease;
 }
@@ -392,6 +392,23 @@
     gap: 7px !important;
 }
 
+/* Quem está fora da tela não é desenhado: a letra A tem quase mil artistas */
+.cmidi-artista-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 240px;
+}
+
+.cmidi-artista-iniciais {
+    color: var(--cm-text-muted, #94a3b8);
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.cmidi-clear-btn[style*="none"] {
+    display: none !important;
+}
+
 /* Loading Overlay */
 .cmidi-loading-overlay {
     position: absolute;
@@ -455,7 +472,7 @@
 /* Telas Grandes / Notebooks Médios (até 1500px): 5 Colunas */
 @media (max-width: 1500px) {
     .cmidi-artistas-cards-grid {
-        grid-template-columns: repeat(5, 1fr) !important;
+        grid-template-columns: repeat(7, 1fr) !important;
         gap: 14px !important;
     }
 }
@@ -595,3 +612,84 @@
 
 
 
+
+/* ==========================================================================
+   Lista compacta: foto (ou iniciais) à esquerda, nome e quantidade ao lado
+   ========================================================================== */
+.cmidi-artistas-page-wrapper,
+.cmidi-artistas-page-wrapper :is(input, button, p, div, span:not([class^="ri-"])) {
+    font-family: inherit !important;
+}
+
+#cmidi-artistas-grid.cmidi-artistas-cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)) !important;
+    gap: 10px !important;
+}
+
+#cmidi-artistas-grid .cmidi-artista-card {
+    contain-intrinsic-size: auto 74px;
+}
+
+#cmidi-artistas-grid .cmidi-artista-card:hover {
+    transform: none !important;
+}
+
+#cmidi-artistas-grid .cmidi-artista-link {
+    display: grid !important;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 72px;
+    padding: 10px 14px 10px 10px;
+}
+
+#cmidi-artistas-grid .cmidi-artista-avatar {
+    display: contents !important;
+}
+
+#cmidi-artistas-grid .cmidi-artista-avatar > img,
+#cmidi-artistas-grid .cmidi-artista-iniciais {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 10px !important;
+    background: var(--cm-bg-card-hover, #1e293b);
+    font-size: 17px;
+}
+
+#cmidi-artistas-grid .cmidi-artista-details {
+    grid-column: 2;
+    grid-row: 1;
+    display: block !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    text-align: left !important;
+}
+
+#cmidi-artistas-grid .cmidi-artista-name {
+    margin: 0 !important;
+    font-size: 14px !important;
+    -webkit-line-clamp: 4 !important;
+}
+
+#cmidi-artistas-grid .cmidi-artista-action {
+    display: none !important;
+}
+
+#cmidi-artistas-grid .cmidi-artista-badge {
+    grid-column: 3;
+    grid-row: 1;
+    position: static !important;
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--cm-text-muted, #94a3b8) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    white-space: nowrap;
+}

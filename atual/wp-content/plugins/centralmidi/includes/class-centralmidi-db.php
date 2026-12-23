@@ -1565,7 +1565,7 @@ class CentralMidi_DB {
             // 1. Teste Exato Direto
             if (isset($disk_files[$clean_path])) {
                 $matched_exact++;
-                $used_files[$clean_path] = true;
+                $used_files[$clean_path] = $row;
                 $ok_ids[] = (int)$row->id;
                 continue;
             }
@@ -1681,10 +1681,156 @@ class CentralMidi_DB {
                 'orphans_count'   => count($orphans),
                 'persisted'       => $persist_status,
             ),
+            'pairs'   => self::find_demo_pairs($orphans, $used_files),
             'fixable' => $fixable,
             'missing' => $missing,
             'orphans' => $orphans,
         );
+    }
+
+    /**
+     * Separa o nome da demo em música + variante (classificação, tags e versão).
+     * Só arquivos com a mesma variante podem ser a mesma demo: L e RLM são produtos diferentes.
+     */
+    private static function demo_name_parts($path) {
+        $s = strtolower(remove_accents(pathinfo($path, PATHINFO_FILENAME)));
+
+        preg_match_all('/\[([^\]}]*)[\]}]/', $s, $m);
+        $tags = array_map(array(__CLASS__, 'normalize_filename'), $m[1]);
+        sort($tags);
+        $s = preg_replace('/\[[^\]}]*[\]}]/', ' ', $s);
+        $s = preg_replace('/[^a-z0-9.]+/', ' ', $s);
+
+        $versao = '';
+        if (preg_match('/\bv ?\.? ?(\d+)\b/', $s, $m)) {
+            $versao = $m[1];
+            $s = str_replace($m[0], ' ', $s);
+        }
+        $s = trim(str_replace('.', ' ', $s));
+
+        $classe = '';
+        if (preg_match('/ (rlm|rl|lm|l|m|r)$/', $s, $m)) {
+            $classe = $m[1];
+            $s = substr($s, 0, -strlen($m[0]));
+        }
+
+        return array(
+            'musica'   => str_replace(' ', '', $s),
+            'variante' => $classe . '|' . implode(',', $tags) . '|' . $versao,
+        );
+    }
+
+    /**
+     * Pares em que um órfão parece ser a versão mais nova da demo que o produto usa
+     * (mesma variante, nome igual ou com pequena diferença de grafia).
+     */
+    private static function find_demo_pairs($orphans, $used_files) {
+        $grupos = array();
+        foreach ($used_files as $path => $row) {
+            if (is_object($row)) {
+                $n = self::demo_name_parts($path);
+                $grupos[$n['variante'] . '|' . substr($n['musica'], 0, 5)][] = array($n['musica'], $path);
+            }
+        }
+
+        $base  = rtrim(ABSPATH, '/');
+        $pairs = array();
+        foreach ($orphans as $o) {
+            $n     = self::demo_name_parts($o['path']);
+            $chave = $n['variante'] . '|' . substr($n['musica'], 0, 5);
+            $tam   = strlen($n['musica']);
+            $limite = (int) floor($tam * 0.1);
+            $melhor = null;
+
+            foreach (isset($grupos[$chave]) ? $grupos[$chave] : array() as $c) {
+                if (abs(strlen($c[0]) - $tam) > $limite) {
+                    continue;
+                }
+                $dist = levenshtein($n['musica'], $c[0]);
+                if ($dist <= $limite && (null === $melhor || $dist < $melhor[0])) {
+                    $melhor = array($dist, $c[1]);
+                }
+            }
+            if (null === $melhor) {
+                continue;
+            }
+
+            $atual      = $melhor[1];
+            $data_atual = (int) filemtime($base . $atual);
+            $data_nova  = (int) filemtime($base . $o['path']);
+            if ($data_nova <= $data_atual) {
+                continue;
+            }
+
+            $row     = $used_files[$atual];
+            $pairs[] = array(
+                'product_id' => (int) $row->product_id,
+                'title'      => $row->post_title ? $row->post_title : '(Sem título)',
+                'atual'      => $atual,
+                'atual_url'  => home_url($atual),
+                'atual_data' => wp_date('d/m/Y', $data_atual),
+                'nova'       => $o['path'],
+                'nova_url'   => $o['url'],
+                'nova_data'  => wp_date('d/m/Y', $data_nova),
+                'diferenca'  => $melhor[0],
+            );
+        }
+
+        usort($pairs, function ($a, $b) {
+            return strcasecmp($a['title'], $b['title']);
+        });
+
+        return $pairs;
+    }
+
+    /**
+     * Coloca a demo nova no caminho que o produto já usa e guarda a antiga em
+     * backup-demos/, fora da pasta pública. O banco não muda.
+     *
+     * @return true|WP_Error
+     */
+    public static function swap_demo($atual, $nova) {
+        global $wpdb;
+
+        $base  = rtrim(ABSPATH, '/');
+        $demos = realpath($base . '/demos');
+        $reais = array();
+        foreach (array($atual, $nova) as $path) {
+            $real = realpath($base . '/' . ltrim($path, '/'));
+            if (!$demos || !$real || !is_file($real) || strpos($real, $demos . '/') !== 0) {
+                return new WP_Error('arquivo', 'Arquivo não encontrado em /demos/: ' . $path);
+            }
+            $reais[] = $real;
+        }
+        list($arq_atual, $arq_nova) = $reais;
+        if ($arq_atual === $arq_nova) {
+            return new WP_Error('igual', 'As duas demos são o mesmo arquivo.');
+        }
+
+        $usos = array();
+        foreach ($reais as $real) {
+            $rel    = '/demos' . substr($real, strlen($demos));
+            $usos[] = (int) $wpdb->get_var($wpdb->prepare(
+                'SELECT COUNT(*) FROM ' . self::table_name() . ' WHERE BINARY demo_audio IN (%s, %s, %s)',
+                $rel,
+                'https://www.centralmidi.com.br' . $rel,
+                'http://www.centralmidi.com.br' . $rel
+            ));
+        }
+        if ($wpdb->last_error || $usos[0] < 1 || $usos[1] > 0) {
+            return new WP_Error('uso', 'Os vínculos mudaram desde a auditoria. Rode a auditoria de novo.');
+        }
+
+        $backup = dirname($base) . '/backup-demos/' . wp_date('Y-m-d_His') . '_' . uniqid() . substr($arq_atual, strlen($demos));
+        if (!wp_mkdir_p(dirname($backup)) || !@rename($arq_atual, $backup)) {
+            return new WP_Error('backup', 'Não foi possível guardar a demo antiga. Nada foi alterado.');
+        }
+        if (!@rename($arq_nova, $arq_atual)) {
+            @rename($backup, $arq_atual);
+            return new WP_Error('troca', 'Não foi possível trocar a demo. A antiga foi restaurada.');
+        }
+
+        return true;
     }
 
     /**

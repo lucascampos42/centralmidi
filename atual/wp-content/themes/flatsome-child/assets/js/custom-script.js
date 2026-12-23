@@ -342,8 +342,6 @@
       updatePlayIcon(false);
       setCardPlayingState(currentCard, false);
     });
-
-    showToast('▶ ' + track.title, 'info');
   }
 
   function playNextTrack() {
@@ -394,6 +392,38 @@
     if (playlistDrawer) playlistDrawer.style.display = 'none';
   }
 
+  // Guarda a faixa e a fila para a música continuar na próxima página
+  function savePlayerState() {
+    try {
+      if (!audioElement || !currentAudioUrl || !playerBar || playerBar.classList.contains('hidden')) {
+        sessionStorage.removeItem('cm-player-state');
+        return;
+      }
+      sessionStorage.setItem('cm-player-state', JSON.stringify({
+        queue: playlistQueue.slice(0, 200).map(function(t) { return Object.assign({}, t, { card: null }); }),
+        index: queueIndex,
+        time: audioElement.currentTime,
+        playing: !audioElement.paused
+      }));
+    } catch (e) {}
+  }
+
+  function restorePlayerState() {
+    var state = null;
+    try { state = JSON.parse(sessionStorage.getItem('cm-player-state')); } catch (e) {}
+    if (!state || !state.queue || !state.queue[state.index]) return;
+
+    state.queue.forEach(function(t) {
+      t.card = Array.from(document.querySelectorAll('.cm-track-card[data-audio]')).find(function(c) {
+        return c.getAttribute('data-audio') === t.audioUrl;
+      }) || null;
+    });
+    playTrack(state.queue[state.index], state.queue, state.index);
+    audioElement.currentTime = state.time || 0;
+    // Se o navegador não deixar tocar sozinho, a faixa fica pausada no mesmo ponto
+    if (!state.playing) audioElement.pause();
+  }
+
   // Toast de notificação
   function showToast(message, type) {
     var existing = document.getElementById('cmidi-toast');
@@ -402,7 +432,9 @@
     var toast = document.createElement('div');
     toast.id = 'cmidi-toast';
     toast.className = 'cmidi-toast ' + (type || 'info');
-    toast.innerHTML = '<span>' + message + '</span>';
+    var texto = document.createElement('span');
+    texto.textContent = message;
+    toast.appendChild(texto);
     document.body.appendChild(toast);
 
     setTimeout(function() { toast.classList.add('show'); }, 10);
@@ -613,10 +645,13 @@
         var card = singleProductBtn.closest('.cm-track-card, .cm-product-player-box') || singleProductBtn;
         playTrack(card);
       }, 500);
+    } else {
+      restorePlayerState();
     }
   });
 
-  window.addEventListener('beforeunload', function() {
+  window.addEventListener('pagehide', function() {
+    savePlayerState();
     if (audioElement) audioElement.pause();
   });
 })();
@@ -769,6 +804,32 @@
         $loader.fadeIn(200);
 
         var nextPage = currentPage + 1;
+
+        if (!taxonomy) {
+          var nextLink = document.querySelector('.cm-pagination-fallback a.next');
+          fetch(nextLink.href, { credentials: 'same-origin' }).then(function(r) {
+            if (!r.ok) throw new Error(r.status);
+            return r.text();
+          }).then(function(html) {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            doc.querySelectorAll('#cm-infinite-grid > *').forEach(function(card) {
+              $infiniteGrid[0].appendChild(document.importNode(card, true));
+            });
+            document.querySelector('.cm-pagination-fallback').replaceWith(document.importNode(doc.querySelector('.cm-pagination-fallback'), true));
+            currentPage = nextPage;
+            var shown = document.getElementById('cm-shown-count');
+            if (shown) shown.textContent = $infiniteGrid[0].children.length.toLocaleString('pt-BR');
+            markExistingCartItems();
+          }).catch(function() {
+            // Sem a próxima página: volta a paginação comum
+            observer.disconnect();
+            $('body').removeClass('cm-infinite-active');
+          }).finally(function() {
+            isLoading = false;
+            $loader.fadeOut(200);
+          });
+          return;
+        }
 
         $.ajax({
           url: (typeof centralMidiCart !== 'undefined' ? centralMidiCart.ajaxUrl : '/wp-admin/admin-ajax.php'),

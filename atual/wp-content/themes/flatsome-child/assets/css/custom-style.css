@@ -34,7 +34,7 @@ body.cm-player-active {
 }
 
 /* Estabilização para evitar tremores no hover em seções específicas */
-.related.products, .up-sells.products, .related-products, .footer-wrapper, .parallax-active {
+.related.products, .up-sells.products, .related-products, .footer-wrapper, .parallax-active:not(.banner-bg) {
   transform: none !important;
   will-change: auto !important;
   contain: layout;

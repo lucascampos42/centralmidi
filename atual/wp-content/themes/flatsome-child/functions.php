@@ -159,12 +159,9 @@ function enqueue_child_theme_style_and_scripts() {
     $player_css_ver = file_exists($theme_dir . '/assets/css/player.css') ? filemtime($theme_dir . '/assets/css/player.css') : '1.0';
     wp_enqueue_style('centralmidi-player-style', $theme_uri . '/assets/css/player.css', array('flatsome-child-style'), $player_css_ver);
 
-    // Howler.js para áudio
-    wp_enqueue_script('howlerjs', $theme_uri . '/assets/js/howler.min.js', array(), '2.2.3', true);
-    
     // Script customizado (áudio, busca moderna e interações globais)
     $js_ver = file_exists($theme_dir . '/assets/js/custom-script.js') ? filemtime($theme_dir . '/assets/js/custom-script.js') : '1.0';
-    wp_enqueue_script('custom-script', $theme_uri . '/assets/js/custom-script.js', array('howlerjs', 'jquery'), $js_ver, true);
+    wp_enqueue_script('custom-script', $theme_uri . '/assets/js/custom-script.js', array('jquery'), $js_ver, true);
 
     // Cart manager (vanilla JS - alta performance, SEM jQuery)
     $cart_ver = file_exists($theme_dir . '/assets/js/cart-manager.js') ? filemtime($theme_dir . '/assets/js/cart-manager.js') : '1.0';
@@ -467,7 +464,7 @@ function cmidi_rlm_notice() {
     echo '#M = Midis somente com Melodia<br>';
     echo '#L = Midis somente com Letra sincronizada<br>';
     echo '#RLM = Midis com Melodia e Letra sincronizada<br>';
-    echo 'Caso não haja essa classificação, considere portanto que o midi não tem melodia nem Letra!';
+    echo 'Sem letra/melodia = Midi só com o instrumental';
     echo '</div>';
 }
 
@@ -1457,7 +1454,7 @@ add_shortcode('admin_tools', function() {
 // Botão Flutuante do WhatsApp no canto inferior direito
 add_action('wp_footer', 'cmidi_floating_whatsapp_button', 25);
 function cmidi_floating_whatsapp_button() {
-    $phone = '5531984511174';
+    $phone = '5531973135854';
     $message = rawurlencode('Olá! Estou no site da Central MIDI e gostaria de tirar uma dúvida sobre os midis/playbacks.');
     $link = "https://api.whatsapp.com/send/?phone={$phone}&text={$message}&type=phone_number&app_absent=0";
     ?>
@@ -1740,6 +1737,85 @@ function cm_admin_apply_demo_fixes_ajax() {
         'applied' => $applied,
         'message' => "Foram corrigidos {$applied} vínculos com sucesso no banco de dados!",
     ));
+}
+
+add_action('wp_ajax_cm_admin_buscar_fotos_artistas', 'cm_admin_buscar_fotos_artistas_ajax');
+function cm_admin_buscar_fotos_artistas_ajax() {
+    check_ajax_referer('pa_admin_nonce', '_wpnonce');
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Acesso não autorizado');
+    }
+
+    global $wpdb;
+    $termo = isset($_POST['termo']) ? sanitize_text_field(wp_unslash($_POST['termo'])) : '';
+    $rows  = $wpdb->get_results($wpdb->prepare(
+        'SELECT id, nome, foto_id FROM ' . CentralMidi_DB::artistas_table_name() . ' WHERE nome LIKE %s ORDER BY CHAR_LENGTH(nome), nome LIMIT 50',
+        '%' . $wpdb->esc_like($termo) . '%'
+    ));
+
+    $out = array();
+    foreach ($rows as $r) {
+        $out[] = array(
+            'id'   => (int) $r->id,
+            'nome' => $r->nome,
+            'foto' => $r->foto_id ? (string) wp_get_attachment_image_url((int) $r->foto_id, 'thumbnail') : '',
+        );
+    }
+    wp_send_json_success($out);
+}
+
+add_action('wp_ajax_cm_admin_salvar_foto_artista', 'cm_admin_salvar_foto_artista_ajax');
+function cm_admin_salvar_foto_artista_ajax() {
+    check_ajax_referer('pa_admin_nonce', '_wpnonce');
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Acesso não autorizado');
+    }
+
+    $artista = CentralMidi_DB::get_artista(isset($_POST['id']) ? absint($_POST['id']) : 0);
+    if (!$artista) {
+        wp_send_json_error('Artista não encontrado.');
+    }
+
+    $foto_id = 0;
+    if (empty($_POST['remover'])) {
+        if (empty($_FILES['foto'])) {
+            wp_send_json_error('Nenhuma imagem enviada.');
+        }
+        $foto_id = media_handle_upload('foto', 0, array('post_title' => $artista->nome), array(
+            'test_form' => false,
+            'mimes'     => array('jpg|jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'),
+        ));
+        if (is_wp_error($foto_id)) {
+            wp_send_json_error($foto_id->get_error_message());
+        }
+    }
+
+    if (!CentralMidi_DB::update_artista($artista->id, $artista->nome, $foto_id)) {
+        if ($foto_id) {
+            wp_delete_attachment($foto_id, true);
+        }
+        wp_send_json_error('Não foi possível salvar a foto do artista.');
+    }
+
+    wp_send_json_success(array('foto' => $foto_id ? (string) wp_get_attachment_image_url($foto_id, 'thumbnail') : ''));
+}
+
+add_action('wp_ajax_cm_admin_swap_demo', 'cm_admin_swap_demo_ajax');
+function cm_admin_swap_demo_ajax() {
+    check_ajax_referer('pa_admin_nonce', '_wpnonce');
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Acesso não autorizado');
+    }
+
+    // Sem sanitize_text_field: ele altera nomes com %; swap_demo valida o caminho com realpath.
+    $atual = isset($_POST['atual']) ? (string) wp_unslash($_POST['atual']) : '';
+    $nova  = isset($_POST['nova']) ? (string) wp_unslash($_POST['nova']) : '';
+
+    $res = CentralMidi_DB::swap_demo($atual, $nova);
+    if (is_wp_error($res)) {
+        wp_send_json_error($res->get_error_message());
+    }
+    wp_send_json_success(array('message' => 'Demo trocada com sucesso!'));
 }
 
 add_action('wp_ajax_cm_admin_create_product_from_orphan', 'cm_admin_create_product_from_orphan_ajax');

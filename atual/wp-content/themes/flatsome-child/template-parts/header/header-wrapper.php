@@ -44,9 +44,9 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
 
         <!-- Direita / WhatsApp, Redes Sociais, Newsletter -->
         <div class="cm-top-bar-right">
-            <a href="https://wa.me/5531984511174?text=Oi!%20Estou%20no%20site%20da%20CentralMIDI%20e%20preciso%20de%20aux%C3%ADlio" target="_blank" rel="noopener noreferrer" class="cm-top-link cm-top-whatsapp" title="Fale no WhatsApp">
+            <a href="https://wa.me/5531973135854?text=Oi!%20Estou%20no%20site%20da%20CentralMIDI%20e%20preciso%20de%20aux%C3%ADlio" target="_blank" rel="noopener noreferrer" class="cm-top-link cm-top-whatsapp" title="Fale no WhatsApp">
                 <i class="ri-whatsapp-fill"></i>
-                <span class="cm-hide-on-mobile">(31) 98451-1174</span>
+                <span class="cm-hide-on-mobile">(31) 97313-5854</span>
             </a>
 
             <div class="cm-top-socials">
@@ -321,7 +321,7 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
                         <p>Atendimento direto e suporte rápido no WhatsApp</p>
                     </div>
                 </div>
-                <a href="https://wa.me/5531984511174?text=Oi!%20Estou%20no%20site%20da%20CentralMIDI%20e%20preciso%20de%20aux%C3%ADlio" target="_blank" rel="noopener noreferrer" class="cm-mobile-wa-btn">
+                <a href="https://wa.me/5531973135854?text=Oi!%20Estou%20no%20site%20da%20CentralMIDI%20e%20preciso%20de%20aux%C3%ADlio" target="_blank" rel="noopener noreferrer" class="cm-mobile-wa-btn">
                     <i class="ri-chat-1-fill"></i> Iniciar Conversa
                 </a>
             </div>

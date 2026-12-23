@@ -101,7 +101,7 @@ de componentes estruturais do tema pai Flatsome.
 ### Inventário de Dependência
 
 1. **Camada Autônoma / Proprietária (~95% - Independente do Flatsome):**
-   - **Player de Áudio & Playlist Drawer:** 100% desacoplado em `assets/css/player.css`, `assets/js/custom-script.js` e `howler.min.js`.
+   - **Player de Áudio & Playlist Drawer:** 100% desacoplado em `assets/css/player.css` e `assets/js/custom-script.js` (áudio nativo).
    - **Grid & Card de Produto (MIDI):** totalmente customizado em `card-midi.php` e `style.css` (layout Dark Moderno, preview demo, capa em grid side-by-side, badges e botões de ação), com sobrescritas próprias do WooCommerce: `woocommerce/archive-product.php`, `woocommerce/content-product.php`, `woocommerce/loop/*` e `woocommerce/single-product/related.php`.
    - **Página de Produto Único (`single-product.php`):** 100% desacoplada e autônoma em `woocommerce/single-product.php` (sem shortcodes UX Builder, com player demo integrado, badges, cards de compra e relacionados em `card-midi.php`).
    - **Minha Conta (`woocommerce/myaccount/*`):** 100% desacoplada e sobrescrita no child (`header.php`, `navigation.php`, `dashboard.php`, `form-login.php`, `my-account.php`) com suporte nativo a temas Claro/Escuro, cards modernos e acesso rápido a ferramentas administrativas.

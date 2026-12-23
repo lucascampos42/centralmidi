@@ -54,7 +54,7 @@ if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
 			<div class="cm-toolbar-info">
 				<i class="ri-music-2-line"></i>
 				<span>
-					Exibindo <strong><?php echo esc_html( number_format_i18n( (int) $wp_query->post_count ) ); ?></strong>
+					Exibindo <strong id="cm-shown-count"><?php echo esc_html( number_format_i18n( (int) $wp_query->post_count ) ); ?></strong>
 					de <strong><?php echo esc_html( number_format_i18n( $cm_total ) ); ?></strong> músicas
 				</span>
 			</div>
@@ -88,7 +88,7 @@ if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
 				cmidi_prime_cards( $cm_result_ids );
 			}
 			?>
-			<div class="cm-tracks-grid">
+			<div class="cm-tracks-grid" id="cm-infinite-grid" data-current-page="<?php echo esc_attr( $cm_paged ); ?>" data-max-pages="<?php echo esc_attr( $cm_max_pages ); ?>">
 				<?php
 				while ( have_posts() ) :
 					the_post();
@@ -105,8 +105,14 @@ if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
 				?>
 			</div>
 
+			<div id="cm-infinite-loader" class="cm-infinite-loader" style="display: none;">
+				<div class="cm-loader-spinner"></div>
+				<span>Carregando mais músicas...</span>
+			</div>
+			<div id="cm-infinite-sentinel" style="height: 20px;"></div>
+
 			<?php if ( $cm_max_pages > 1 ) : ?>
-				<div class="cm-pagination-wrapper">
+				<div class="cm-pagination-wrapper cm-pagination-fallback">
 					<?php
 					$big = 999999999;
 					echo paginate_links(

@@ -51,14 +51,14 @@ class CentralMidi_Artistas {
             'centralmidi-artistas',
             CENTRALMIDI_PLUGIN_URL . 'assets/css/artistas.css',
             array(),
-            CENTRALMIDI_VERSION . '.' . time()
+            filemtime(dirname(__DIR__) . '/assets/css/artistas.css')
         );
 
         wp_register_script(
             'centralmidi-artistas',
             CENTRALMIDI_PLUGIN_URL . 'assets/js/artistas.js',
             array('jquery'),
-            CENTRALMIDI_VERSION . '.' . time(),
+            filemtime(dirname(__DIR__) . '/assets/js/artistas.js'),
             true
         );
 
@@ -250,13 +250,24 @@ class CentralMidi_Artistas {
             $term_link = home_url('/artistas/' . strtolower($artista->slug) . '/');
         }
 
-        $avatar_url = 'https://ui-avatars.com/api/?name=' . urlencode($artista->name) . '&background=00d284&color=0b1120&size=180&bold=true';
+        static $fotos = null;
+        if ($fotos === null) {
+            global $wpdb;
+            $fotos = $wpdb->get_results('SELECT nome, foto_id FROM ' . CentralMidi_DB::artistas_table_name() . ' WHERE foto_id > 0', OBJECT_K);
+        }
+        $nome     = html_entity_decode($artista->name, ENT_QUOTES, 'UTF-8');
+        $foto_id  = isset($fotos[$artista->name]) ? $fotos[$artista->name]->foto_id : (isset($fotos[$nome]) ? $fotos[$nome]->foto_id : 0);
+        $foto     = $foto_id ? wp_get_attachment_image((int) $foto_id, 'medium', false, array('alt' => $nome, 'loading' => 'lazy')) : '';
+        $palavras = preg_split('/[^\p{L}\p{N}]+/u', $nome, 3, PREG_SPLIT_NO_EMPTY);
+        $iniciais = mb_strtoupper(mb_substr($palavras[0] ?? '#', 0, 1) . mb_substr($palavras[1] ?? '', 0, 1));
         ?>
         <div class="cmidi-artista-card">
             <a href="<?php echo esc_url($term_link); ?>" class="cmidi-artista-link" title="<?php echo esc_attr($artista->name); ?>">
                 <div class="cmidi-artista-avatar">
-                    <img src="<?php echo esc_url($avatar_url); ?>" alt="<?php echo esc_attr($artista->name); ?>" loading="lazy" />
-                    <span class="cmidi-artista-badge"><?php echo (int) $artista->count; ?> MIDIs</span>
+                    <?php if ($foto) : echo $foto; else : ?>
+                        <span class="cmidi-artista-iniciais" aria-hidden="true"><?php echo esc_html($iniciais); ?></span>
+                    <?php endif; ?>
+                    <span class="cmidi-artista-badge"><?php echo (int) $artista->count . ((int) $artista->count === 1 ? ' MIDI' : ' MIDIs'); ?></span>
                 </div>
                 <div class="cmidi-artista-details">
                     <h3 class="cmidi-artista-name"><?php echo esc_html($artista->name); ?></h3>
@@ -324,7 +335,7 @@ class CentralMidi_Artistas {
                     #M = Midis somente com Melodia<br>
                     #L = Midis somente com Letra sincronizada<br>
                     #RLM = Midis com Melodia e Letra sincronizada<br>
-                    Caso não haja essa classificação, considere portanto que o midi não tem melodia nem Letra!
+                    Sem letra/melodia = Midi só com o instrumental
                 </div>
 
                 <!-- Barra de Navegação Alfabética A-Z Instantânea -->

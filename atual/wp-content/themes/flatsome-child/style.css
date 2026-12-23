@@ -1247,6 +1247,14 @@ body.search .shop-page-title {
     box-shadow: none !important;
 }
 
+/* A capa tem cerca de 100px: o aviso precisa caber em uma linha */
+.cm-card-cover .cm-badge-classificacao.empty.empty {
+    max-width: 100% !important;
+    padding: 3px 4px !important;
+    font-size: 9px !important;
+    letter-spacing: -0.1px !important;
+}
+
 .cm-track-card .cm-badge-classificacao.cm-badge-m {
     background: rgba(37, 99, 235, 0.95) !important;
     color: #ffffff !important;
@@ -5854,7 +5862,7 @@ body.single-product #main {
 
 .cm-product-layout {
     display: grid;
-    grid-template-columns: 1fr 380px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: 32px;
     align-items: start;
     margin-bottom: 50px;
@@ -6420,7 +6428,7 @@ body.single-product #main {
 /* Responsividade Single Product */
 @media (max-width: 980px) {
     .cm-product-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .cm-buy-card {
@@ -6440,6 +6448,33 @@ body.single-product #main {
 
     .cm-product-title {
         font-size: 22px;
+        overflow-wrap: anywhere;
+    }
+
+    .cm-player-hint {
+        display: none;
+    }
+
+    .cm-product-player-box {
+        padding: 16px 14px !important;
+    }
+
+    .cm-player-time {
+        flex-shrink: 0;
+    }
+
+    .cm-product-breadcrumb {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    /* O nome da música já é o título logo abaixo */
+    .cm-product-breadcrumb .cm-breadcrumb-current,
+    .cm-product-breadcrumb .cm-breadcrumb-sep:nth-last-child(2) {
+        display: none;
     }
 
     .cm-buy-card {
@@ -7203,5 +7238,22 @@ html {
     }
 }
 
+/* /servicos/: o conteúdo do construtor vinha com cinza fixo, ilegível no tema escuro */
+body.page-id-91 #content .section:not(:first-child),
+body.page-id-91 #content .section:not(:first-child) :is(p, li, h3, h4, strong, b, .section-title-main) {
+    color: var(--cm-text-secondary) !important;
+}
 
+body.page-id-91 #content li.bullet-arrow,
+body.page-id-91 #content .section-title b {
+    border-color: var(--cm-border-color) !important;
+    background-color: transparent;
+}
 
+/* Troca de página suave; o player fica parado no lugar */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+    #header { view-transition-name: cm-header; }
+    #cm-global-player:not(.hidden) { view-transition-name: cm-player; }
+}

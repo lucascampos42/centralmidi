@@ -80,9 +80,7 @@ while (have_posts()) : the_post();
                 <div class="cm-product-card-hero">
                     <div class="cm-product-meta-badges">
                         <span class="cm-badge cm-badge-format"><i class="ri-file-music-line"></i> <?php echo esc_html($formato ?: 'MIDI'); ?></span>
-                        <?php if (!empty($classificacao)) : ?>
-                            <span class="cm-badge cm-badge-rlm">#<?php echo esc_html($classificacao); ?></span>
-                        <?php endif; ?>
+                        <span class="cm-badge cm-badge-rlm"><?php echo esc_html(array('L' => 'Letra', 'M' => 'Melodia', 'RLM' => 'Letra & Melodia')[$classificacao] ?? 'Sem letra/melodia'); ?></span>
                         <?php if (!empty($genero_nome)) : ?>
                             <a href="<?php echo esc_url($genero_link); ?>" class="cm-badge cm-badge-genre">
                                 <i class="ri-disc-line"></i> <?php echo esc_html($genero_nome); ?>
@@ -161,15 +159,20 @@ while (have_posts()) : the_post();
                         </div>
                     <?php endif; ?>
 
-                    <!-- Informação / Classificação RLM Oficial -->
+                    <!-- O que este MIDI traz: letra e melodia, sempre com sim ou não -->
+                    <?php
+                    $tem_letra   = in_array($classificacao, array('L', 'RLM'), true);
+                    $tem_melodia = in_array($classificacao, array('M', 'RLM'), true);
+                    ?>
                     <div class="cm-product-rlm-box">
-                        <div class="cm-rlm-title"><i class="ri-information-line"></i> Classificação Musical (#RLM)</div>
+                        <div class="cm-rlm-title"><i class="ri-information-line"></i> O que vem neste MIDI</div>
                         <ul class="cm-rlm-list">
-                            <li><strong>#M</strong> — Somente Melodia gravada</li>
-                            <li><strong>#L</strong> — Somente Letra sincronizada</li>
-                            <li><strong>#RLM</strong> — Melodia e Letra perfeitamente sincronizadas</li>
+                            <li><i class="<?php echo $tem_letra ? 'ri-check-line' : 'ri-close-line'; ?>"></i> <strong><?php echo $tem_letra ? 'Com letra' : 'Sem letra'; ?></strong><?php echo $tem_letra ? ' sincronizada' : ''; ?></li>
+                            <li><i class="<?php echo $tem_melodia ? 'ri-check-line' : 'ri-close-line'; ?>"></i> <strong><?php echo $tem_melodia ? 'Com melodia' : 'Sem melodia'; ?></strong><?php echo $tem_melodia ? ' gravada' : ''; ?></li>
                         </ul>
-                        <span class="cm-rlm-note">Sem classificação indicada? Considera-se formato instrumental sem letra embutida.</span>
+                        <?php if (!$tem_letra && !$tem_melodia) : ?>
+                            <span class="cm-rlm-note">Este arquivo tem só o instrumental: não mostra a letra e não toca a melodia da voz.</span>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Compartilhamento Social -->

@@ -693,3 +693,25 @@ O padding dos heroes (`.cm-search-hero`, `.cm-archive-hero`) caiu de 155 px para
 ## 3.4 Catálogo de MIDIs em `/midis/`
 
 Ver §2.1 (decisão, implementação e armadilhas).
+
+## 3.5 Painel, avisos de letra/melodia e player contínuo (2026-12-23)
+
+- **Ferramentas Admin** refeito como tela de aplicativo (sem cabeçalho/rodapé da
+  loja, só nessa página), com edição na linha, troca de demos com backup e fotos
+  de artistas. `CentralMidi_DB::swap_demo()` põe a demo nova no caminho da antiga
+  e move a antiga para `backup-demos/`, ao lado da raiz do site; o banco não muda.
+- **`[DRM]` virou `[PREMIUM]`** em títulos e demos. Os slugs antigos ficaram.
+- **MIDI sem classificação** agora mostra "Sem letra/melodia" no cartão e na
+  página do produto. 16 produtos com `#L/#M/#RLM` no título estavam vazios na
+  tabela e foram preenchidos.
+- **Player:** a faixa e a fila passam de uma página para outra por
+  `sessionStorage` (`cm-player-state`). Na página do produto vale a demo dela.
+- **`/midis/`** tem rolagem contínua lendo o HTML da página seguinte; se falhar,
+  volta a paginação comum.
+
+**Armadilha:** `.parallax-active` com `z-index: 2` punha a imagem do slide por
+cima do texto no UX Builder, e o clique não chegava ao texto. O fundo do banner
+precisa ficar fora da regra (`:not(.banner-bg)`).
+
+**Armadilha:** `1fr` em grid não encolhe abaixo do conteúdo. Na página do produto
+isso cortava a tela no celular; use `minmax(0, 1fr)`.

@@ -69,16 +69,16 @@ $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
             $cm_badge_text = 'Letra';
         } elseif ($cm_class_upper === 'RLM') {
             $cm_badge_text = 'Letra & Melodia';
+        } else {
+            $cm_badge_text = 'Sem letra/melodia';
         }
 
-        $cm_tooltip_text = "Classificação #RLM\n#M = Midis somente com Melodia\n#L = Midis somente com Letra sincronizada\n#RLM = Midis com Melodia e Letra sincronizada\nCaso não haja essa classificação, considere portanto que o midi não tem melodia nem Letra!";
+        $cm_tooltip_text = "#M = Midis somente com Melodia\n#L = Midis somente com Letra sincronizada\n#RLM = Midis com Melodia e Letra sincronizada\nSem letra/melodia = Midi só com o instrumental";
         ?>
-        <?php if (!empty($cm_badge_text)) : ?>
-            <span class="cm-badge-classificacao cm-badge-<?php echo esc_attr(strtolower($cm_classificacao)); ?>"
+            <span class="cm-badge-classificacao <?php echo $cm_class_upper ? 'cm-badge-' . esc_attr(strtolower($cm_class_upper)) : 'empty'; ?>"
                   title="<?php echo esc_attr($cm_tooltip_text); ?>">
                 <?php echo esc_html($cm_badge_text); ?>
             </span>
-        <?php endif; ?>
 
         <?php if (has_post_thumbnail($cm_product_id)) : ?>
             <?php echo get_the_post_thumbnail($cm_product_id, 'medium'); ?>

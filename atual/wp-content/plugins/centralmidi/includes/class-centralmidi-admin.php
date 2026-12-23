@@ -255,7 +255,7 @@ class CentralMidi_Admin {
             return;
         }
         foreach ($notices as $notice) {
-            $class = 'updated' === $notice['type'] ? 'notice-success' : 'notice-error';
+            $class = 'success' === $notice['type'] ? 'notice-success' : 'notice-error';
             printf(
                 '<div class="notice %1$s is-dismissible"><p>%2$s</p></div>',
                 esc_attr($class),
@@ -280,7 +280,22 @@ class CentralMidi_Admin {
             $editing = CentralMidi_DB::{$cfg['get_one']}(absint($_GET['centralmidi_edit_' . $prefix]));
         }
 
-        $foto_id      = $editing ? (int) $editing->foto_id : 0;
+        $busca = sanitize_text_field(wp_unslash($_GET['s'] ?? ''));
+        if ('' !== $busca) {
+            $termo = remove_accents($busca);
+            $items = array_values(array_filter($items, function ($item) use ($termo) {
+                return false !== stripos(remove_accents($item->nome), $termo);
+            }));
+        }
+        $total      = count($items);
+        $por_pagina = 50;
+        $paginas    = max(1, (int) ceil($total / $por_pagina));
+        $pagina     = min($paginas, max(1, absint($_GET['paged'] ?? 1)));
+        $items      = array_slice($items, ($pagina - 1) * $por_pagina, $por_pagina);
+        $has_foto   = !empty($cfg['has_foto']);
+        $form_url   = admin_url('admin.php?page=' . $cfg['page'] . ($editing ? '&centralmidi_edit_' . $prefix . '=' . (int) $editing->id : ''));
+
+        $foto_id      = $editing && $has_foto ? (int) $editing->foto_id : 0;
         $foto_preview = $foto_id ? wp_get_attachment_image_url($foto_id, 'thumbnail') : '';
         ?>
         <div class="wrap">
@@ -290,7 +305,7 @@ class CentralMidi_Admin {
             <?php $this->render_notices(); ?>
 
             <h2><?php echo $editing ? esc_html($cfg['edit_text']) : esc_html($cfg['add_text']); ?></h2>
-            <form method="post" action="<?php echo esc_url(admin_url('admin.php?page=' . $cfg['page'])); ?>" style="max-width: 420px;">
+            <form method="post" action="<?php echo esc_url($form_url); ?>" style="max-width: 420px;">
                 <?php wp_nonce_field('centralmidi_' . $prefix . 's'); ?>
                 <?php if ($editing) : ?>
                     <input type="hidden" name="centralmidi_<?php echo esc_attr($prefix); ?>_id" value="<?php echo esc_attr($editing->id); ?>" />
@@ -315,20 +330,31 @@ class CentralMidi_Admin {
 
             <hr />
 
-            <h2><?php echo esc_html($cfg['list_title']); ?> (<?php echo count($items); ?>)</h2>
+            <h2><?php echo esc_html($cfg['list_title']); ?> (<?php echo esc_html(number_format_i18n($total)); ?>)</h2>
+            <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>" style="margin: 10px 0;">
+                <input type="hidden" name="page" value="<?php echo esc_attr($cfg['page']); ?>" />
+                <input type="search" name="s" value="<?php echo esc_attr($busca); ?>" aria-label="<?php esc_attr_e('Buscar por nome', 'centralmidi'); ?>" placeholder="<?php esc_attr_e('Buscar por nome', 'centralmidi'); ?>" class="regular-text" />
+                <button type="submit" class="button"><?php esc_html_e('Buscar', 'centralmidi'); ?></button>
+            </form>
             <table class="widefat striped" style="max-width: 720px;">
                 <thead>
                     <tr>
+                        <?php if ($has_foto) : ?>
+                            <th style="width: 60px;"><?php esc_html_e('Foto', 'centralmidi'); ?></th>
+                        <?php endif; ?>
                         <th><?php esc_html_e('Nome', 'centralmidi'); ?></th>
                         <th style="width: 180px;"><?php esc_html_e('Ações', 'centralmidi'); ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (!$items) : ?>
-                        <tr><td colspan="2"><?php echo esc_html($cfg['empty']); ?></td></tr>
+                        <tr><td colspan="<?php echo $has_foto ? 3 : 2; ?>"><?php echo '' !== $busca ? esc_html__('Nada encontrado para essa busca.', 'centralmidi') : esc_html($cfg['empty']); ?></td></tr>
                     <?php else : ?>
                         <?php foreach ($items as $item) : ?>
                             <tr>
+                                <?php if ($has_foto) : ?>
+                                    <td><?php echo $item->foto_id ? wp_get_attachment_image((int) $item->foto_id, array(44, 44)) : '—'; ?></td>
+                                <?php endif; ?>
                                 <td><?php echo esc_html($item->nome); ?></td>
                                 <td>
                                     <a href="<?php echo esc_url(admin_url('admin.php?page=' . $cfg['page'] . '&centralmidi_edit_' . $prefix . '=' . $item->id)); ?>" class="button button-small"><?php esc_html_e('Editar', 'centralmidi'); ?></a>
@@ -339,6 +365,18 @@ class CentralMidi_Admin {
                     <?php endif; ?>
                 </tbody>
             </table>
+            <?php if ($paginas > 1) : ?>
+                <p class="tablenav-pages">
+                    <?php
+                    echo wp_kses_post(paginate_links(array(
+                        'base'    => add_query_arg('paged', '%#%', admin_url('admin.php?page=' . $cfg['page'] . ('' !== $busca ? '&s=' . rawurlencode($busca) : ''))),
+                        'format'  => '',
+                        'total'   => $paginas,
+                        'current' => $pagina,
+                    )));
+                    ?>
+                </p>
+            <?php endif; ?>
         </div>
         <?php
     }

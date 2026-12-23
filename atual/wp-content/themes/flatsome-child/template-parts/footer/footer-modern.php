@@ -79,8 +79,8 @@ $account_url  = function_exists('wc_get_page_permalink') ? wc_get_page_permalink
                 <h4 class="cm-footer-title"><i class="ri-customer-service-2-line"></i> Atendimento</h4>
                 <p class="cm-footer-subtext">Precisa de suporte com seu pedido ou encomenda personalizada?</p>
                 <div class="cm-support-buttons">
-                    <a href="https://wa.me/5531984511174?text=Olá!%20Estou%20no%20site%20da%20Central%20MIDI%20e%20gostaria%20de%20ajuda." target="_blank" rel="noopener noreferrer" class="cm-btn-footer-wa">
-                        <i class="ri-whatsapp-fill"></i> (31) 98451-1174
+                    <a href="https://wa.me/5531973135854?text=Olá!%20Estou%20no%20site%20da%20Central%20MIDI%20e%20gostaria%20de%20ajuda." target="_blank" rel="noopener noreferrer" class="cm-btn-footer-wa">
+                        <i class="ri-whatsapp-fill"></i> (31) 97313-5854
                     </a>
                     <a href="mailto:contato@centralmidi.com.br" class="cm-btn-footer-email">
                         <i class="ri-mail-send-line"></i> contato@centralmidi.com.br

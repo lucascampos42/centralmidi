@@ -20,13 +20,13 @@ $term_name = $term->name;
 
 // Foto do artista: prioriza o registro do plugin (tabela wp_centralmidi_artistas)
 // e só depois o thumbnail_id do termo — antes a foto do plugin era ignorada.
-$thumbnail_id = (int) get_term_meta( $term_id, 'thumbnail_id', true );
 $artist_row   = ( class_exists( 'CentralMidi_DB' ) ? CentralMidi_DB::get_artista_by_nome( $term_name ) : null );
 $is_artist    = ! empty( $artist_row );
-if ( ! $thumbnail_id && $is_artist && ! empty( $artist_row->foto_id ) ) {
-    $thumbnail_id = (int) $artist_row->foto_id;
+$image_url    = ( $is_artist && $artist_row->foto_id ) ? wp_get_attachment_image_url( (int) $artist_row->foto_id, 'medium' ) : '';
+if ( ! $image_url ) {
+    $thumbnail_id = (int) get_term_meta( $term_id, 'thumbnail_id', true );
+    $image_url    = $thumbnail_id ? wp_get_attachment_image_url( $thumbnail_id, 'medium' ) : '';
 }
-$image_url = $thumbnail_id ? wp_get_attachment_image_url( $thumbnail_id, 'medium' ) : '';
 
 // Iniciais para o avatar quando o artista não tem foto cadastrada.
 $cm_initials = '';
