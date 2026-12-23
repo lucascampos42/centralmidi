@@ -3555,3 +3555,91 @@ a.mes-lancamento {
 
 
 
+
+/* ==========================================================================
+   LARGURA ÚNICA DO SITE — a régua é a home.
+   Para mudar a margem ou a largura de todas as telas, mude só estas duas
+   variáveis. Não use max-width próprio em container de página.
+   ========================================================================== */
+:root {
+  --cm-largura: 1820px;
+  --cm-margem: 22px;
+}
+
+@media (max-width: 849px) {
+  :root { --cm-margem: 24px; }
+}
+
+html .cm-top-bar-container,
+html .cm-header-container,
+html .cm-footer-container,
+html .cm-archive-page .shop-container,
+html .search-results-page .shop-container,
+html .cm-single-product-page .shop-container,
+html .cm-account-header-container,
+html .cm-my-account-page-wrapper,
+html .cmidi-artistas-page-wrapper {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
+  padding-right: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
+}
+
+html .cmidi-artistas-page-wrapper .cmidi-artistas-container {
+  width: 100% !important;
+  max-width: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Páginas do WordPress e carrinho: a .col do tema já traz 15px de cada lado */
+html body:not(.home) .page-wrapper > .row,
+html body:not(.home) #content > .section > .section-content > .row {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: calc(max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) - 15px) !important;
+  padding-right: calc(max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) - 15px) !important;
+}
+
+html .page-wrapper .col-inner > .row {
+  max-width: none !important;
+}
+
+html .page-wrapper .cm-hub-tax-wrapper {
+  max-width: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Texto corrido não acompanha a largura toda: linha longa demais cansa */
+html body.page:not(.home) .page-wrapper .col-inner > :is(p, ul, ol),
+html body.page-id-91 #content .col-inner :is(p, li) {
+  max-width: 95ch;
+}
+
+html body:not(.home) :is(.page-wrapper, #content) .section-title-container {
+  max-width: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+html .search-results-page {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* No celular o player é flutuante e tem margem própria */
+@media (min-width: 850px) {
+  html #cm-global-player .cm-player-inner {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding-left: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
+    padding-right: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
+  }
+}
