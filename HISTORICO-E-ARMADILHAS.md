@@ -752,10 +752,10 @@ defeito, não uma parecida, e veja se a URL do arquivo mudou de versão.
 ## 3.9 Pasta `demos/` organizada e edição do MIDI corrigida (2026-12-23, em produção)
 
 - `demos/A/`…`Z/` e `0-9/`: acervo antigo (09/2025), pela primeira letra do arquivo.
-- `demos/MMAAAA/`: lançados por mês. `demos/sem_cadastro/`: ainda não lançados.
-  `demos/verificar/`: nomes iguais com áudio diferente, à espera de escolha.
-- `CentralMidi_DB::arquivar_demo()` leva a demo lançada (raiz, `sem_cadastro/` ou
-  `verificar/`) para a pasta do mês e devolve o caminho a gravar.
+- `demos/MMAAAA/`: lançados por mês. `demos/sem_cadastro/`: ainda não lançados; é a
+  única pasta que alimenta a lista "Sem produto" do painel (os novos sobem nela).
+- `CentralMidi_DB::arquivar_demo()` leva a demo lançada (raiz ou `sem_cadastro/`,
+  com subpastas) para a pasta do mês e devolve o caminho a gravar.
 - `demos/.htaccess` (só no servidor) leva o endereço antigo da raiz à pasta da letra.
 - Repetidos (mesmo título e áudio, endereço com número sobrando) saíram: 2.117
   apagados e 19 com venda em rascunho. `v-2` é segunda versão e não é repetido.

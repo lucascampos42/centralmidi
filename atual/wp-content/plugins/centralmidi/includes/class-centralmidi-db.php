@@ -1649,10 +1649,10 @@ class CentralMidi_DB {
             }
         }
 
-        // 4. Encontra arquivos órfãos (arquivos no disco não vinculados a nenhum MIDI)
+        // 4. Demos ainda não lançadas: só as de sem_cadastro/ que nenhum MIDI usa
         $orphans = array();
         foreach (array_keys($disk_files) as $fpath) {
-            if (!isset($used_files[$fpath])) {
+            if (0 === strpos($fpath, '/demos/sem_cadastro/') && !isset($used_files[$fpath])) {
                 $bname = basename($fpath);
                 // Tenta deduzir artista e música do nome do arquivo (ex: Artista_-_Musica.mp3)
                 $clean_bname = preg_replace('/\\.[^.\\s]{3,4}$/', '', $bname);
@@ -1792,7 +1792,7 @@ class CentralMidi_DB {
     public static function arquivar_demo($path, $mes, $ano) {
         global $wpdb;
 
-        if (!preg_match('#^/demos/(?:(?:verificar|sem_cadastro)/)?([^/]+)$#', $path, $m) || $mes < 1 || $mes > 12 || $ano < 2000) {
+        if (!preg_match('#^/demos/(?:(?:verificar|sem_cadastro)/(?:[^/]+/)*)?([^/]+)$#', $path, $m) || false !== strpos($path, '/../') || $mes < 1 || $mes > 12 || $ano < 2000) {
             return $path;
         }
         $base = rtrim(ABSPATH, '/');

@@ -296,7 +296,7 @@ $nonce = wp_create_nonce('pa_admin_nonce');
         <!-- Seção 2: Arquivos Órfãos no Disco (Sem Produto) -->
         <div v-if="demoAudit && demoSecao === 'orphans' && demoAudit.orphans.length" class="secao">
           <div class="linha-topo">
-            <p>Demos que estão no servidor sem nenhum produto usando. Ouça, confira os dados e crie o produto.</p>
+            <p>Demos da pasta <code>/demos/sem_cadastro/</code> que nenhum produto usa. Ouça, confira os dados e crie o produto.</p>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
               <input type="text" v-model="orphansSearch" placeholder="Filtrar arquivo, música ou artista..." class="prod-input" style="width: 250px;" @input="orphansPage = 1">
               <button type="button" @click="exportOrphansCSV" class="button">Exportar CSV</button>
