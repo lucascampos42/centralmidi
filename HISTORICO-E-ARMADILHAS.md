@@ -718,8 +718,21 @@ isso cortava a tela no celular; use `minmax(0, 1fr)`.
 
 ## 3.6 Largura única das telas (2026-12-23)
 
-A home é a régua: conteúdo de até 1820 px, margem de 22 px (24 px até 849 px).
+A home é a régua: conteúdo de até 1820 px, margem de 5% da
+tela, entre 40 e 96 px (24 px fixos até 849 px).
 Menu, rodapé, player, produto, catálogos, páginas e Minha Conta usam
 `--cm-largura` e `--cm-margem`, no fim de `assets/css/custom-style.css`.
 Não crie `max-width` próprio em container de página. Exceções: tela de login,
 texto corrido (95ch) e player flutuante no celular.
+
+## 3.7 Cartão de música refeito (2026-12-23)
+
+`template-parts/card-midi.php` usa classes próprias (`cm-musica-*`), com o CSS e
+as cores (`--cm-acao`, `--cm-tipo-*`) num bloco só, no fim de `custom-style.css`.
+A raiz mantém `cm-track-card` e o botão `cm-play-trigger` porque o JS do player
+depende deles. As regras antigas de `.cm-card-*`, `.cm-btn-demo` e afins ficaram
+sem uso no cartão e podem sair numa limpeza; `cm-track-card` ainda é usada
+também pelo player da página do produto.
+
+**Armadilha:** a seção de lançamentos é `.section.dark` do Flatsome, que pinta
+títulos de branco: no tema claro o nome da música some se a regra for fraca.

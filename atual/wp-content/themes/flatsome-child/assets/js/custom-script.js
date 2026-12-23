@@ -181,7 +181,7 @@
       productUrl = source.getAttribute('data-url') || (card && card.getAttribute('data-url')) || '#';
       productId = source.getAttribute('data-id') || (card && (card.getAttribute('data-id') || card.getAttribute('data-product-id'))) || '';
 
-      var thumbEl = card ? card.querySelector('.cm-card-cover img, .attachment-woocommerce_thumbnail') : null;
+      var thumbEl = card ? card.querySelector('.cm-musica-capa img, .attachment-woocommerce_thumbnail') : null;
       if (thumbEl && thumbEl.src) thumbUrl = thumbEl.src;
     } else if (typeof source === 'object' && source !== null) {
       audioUrl = source.audioUrl || source.audio || source.src || '';

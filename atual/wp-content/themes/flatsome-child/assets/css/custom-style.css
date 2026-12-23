@@ -3563,7 +3563,7 @@ a.mes-lancamento {
    ========================================================================== */
 :root {
   --cm-largura: 1820px;
-  --cm-margem: 22px;
+  --cm-margem: clamp(40px, 5vw, 96px);
 }
 
 @media (max-width: 849px) {
@@ -3642,4 +3642,258 @@ html .search-results-page {
     padding-left: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
     padding-right: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
   }
+}
+
+/* Lançamentos da home: mesma régua (o construtor somava 12px + 10px fixos) */
+html body.home #content > .section:has(.cm-home-releases-wrapper) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+html body.home #content > .section:has(.cm-home-releases-wrapper) > .section-content {
+  max-width: none !important;
+  padding-left: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
+  padding-right: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
+}
+
+/* ==========================================================================
+   CARTÃO DE MÚSICA (template-parts/card-midi.php)
+   Usado na home, catálogos, busca e relacionadas. As cores ficam só aqui.
+   ========================================================================== */
+:root {
+  --cm-acao: #00d284;
+  --cm-acao-hover: #2be3a0;
+  --cm-acao-texto: #06130d;
+  --cm-tipo-rlm: #5ee9b5;
+  --cm-tipo-l: #fcd34d;
+  --cm-tipo-m: #93c5fd;
+}
+
+[data-theme="light"],
+body.theme-light {
+  --cm-acao: #007a4d;
+  --cm-acao-hover: #00633e;
+  --cm-acao-texto: #ffffff;
+  --cm-tipo-rlm: #006b43;
+  --cm-tipo-l: #92400e;
+  --cm-tipo-m: #1d4ed8;
+}
+
+html body .cm-musica {
+  display: flex !important;
+  flex-flow: row wrap;
+  align-content: space-between;
+  gap: 14px !important;
+  padding: 14px !important;
+  box-shadow: none !important;
+  will-change: auto;
+}
+
+html body .cm-musica:hover {
+  transform: none !important;
+  background: var(--cm-bg-card) !important;
+  border-color: var(--cm-acao) !important;
+  box-shadow: var(--cm-shadow-card) !important;
+}
+
+html body .cm-musica.playing {
+  border-color: var(--cm-acao) !important;
+  box-shadow: inset 0 0 0 1px var(--cm-acao) !important;
+}
+
+.cm-musica-capa {
+  flex: 0 0 72px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cm-musica-capa img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cm-musica-semfoto {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--cm-accent-primary-subtle);
+  color: var(--cm-acao);
+  font-size: 28px;
+}
+
+.cm-musica-dados {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.cm-musica-artista,
+.cm-musica-artista a {
+  color: var(--cm-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cm-musica-artista a:hover {
+  color: var(--cm-acao);
+}
+
+html body .cm-musica .cm-musica-titulo {
+  margin: 1px 0 7px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* O tema pai pinta de branco os títulos dentro de .section.dark */
+html body .cm-musica .cm-musica-titulo a {
+  color: var(--cm-text-primary);
+}
+
+html body .cm-musica .cm-musica-titulo a:hover {
+  color: var(--cm-acao);
+}
+
+.cm-musica-detalhes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--cm-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cm-musica-tipo {
+  --tipo: var(--cm-text-muted);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tipo) 13%, transparent);
+  color: var(--tipo);
+  font-weight: 700;
+}
+
+.cm-musica-tipo--rlm { --tipo: var(--cm-tipo-rlm); }
+.cm-musica-tipo--l { --tipo: var(--cm-tipo-l); }
+.cm-musica-tipo--m { --tipo: var(--cm-tipo-m); }
+.cm-musica-tipo--vazio { --tipo: var(--cm-text-secondary); }
+
+/* Na home o mês já é o título da seção */
+.cm-month-section .cm-musica-mes {
+  display: none;
+}
+
+.cm-musica-rodape {
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html body .cm-musica .cm-musica-preco,
+html body .cm-musica .cm-musica-preco .amount {
+  color: var(--cm-text-primary) !important;
+  font-family: inherit !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+  white-space: nowrap;
+}
+
+.cm-musica-acoes {
+  display: flex;
+  margin-left: auto;
+  gap: 8px;
+}
+
+html body .cm-musica .cm-musica-acoes > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--cm-border-color);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cm-text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+
+html body .cm-musica .cm-musica-ouvir:hover,
+html body .cm-musica .cm-musica-ouvir.playing {
+  border-color: var(--cm-acao);
+  color: var(--cm-acao);
+}
+
+html body .cm-musica .cm-musica-comprar {
+  border-color: var(--cm-acao);
+  background: var(--cm-acao);
+  color: var(--cm-acao-texto);
+}
+
+html body .cm-musica .cm-musica-comprar:hover {
+  border-color: var(--cm-acao-hover);
+  background: var(--cm-acao-hover);
+}
+
+html body .cm-musica .cm-musica-comprar.in-cart-button {
+  background: transparent;
+  color: var(--cm-acao);
+}
+
+html body .cm-musica .cm-musica-acoes > :focus-visible {
+  outline: 2px solid var(--cm-acao);
+  outline-offset: 2px;
+}
+
+.cm-musica .cm-icon-pause,
+.cm-musica .playing .cm-icon-play { display: none; }
+.cm-musica .playing .cm-icon-pause { display: inline; }
+
+/* O WooCommerce acrescenta "Ver carrinho" ao lado; o botão já faz esse papel */
+.cm-musica .added_to_cart { display: none !important; }
+
+@media (max-width: 359px) {
+  .cm-musica-comprar i,
+  .cm-musica-ouvir i { display: none !important; }
+  html body .cm-musica .cm-musica-acoes > * { padding: 0 10px; }
+}
+
+/* Cabeçalho das seções no tema claro: verde neon não se lê no branco */
+[data-theme="light"] .cm-section-header .cm-badge,
+[data-theme="light"] .cm-section-header .cm-btn-view-all:not(:hover) {
+  color: var(--cm-acao) !important;
+}
+
+html body .cm-section-header .cm-play-monthly-playlist {
+  background: var(--cm-acao) !important;
+  color: var(--cm-acao-texto) !important;
+  box-shadow: none !important;
+}
+
+.cm-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cm-section-actions > * {
+  flex: 0 1 auto;
+  width: auto !important;
+  margin: 0 !important;
 }

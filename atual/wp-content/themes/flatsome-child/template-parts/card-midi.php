@@ -52,14 +52,14 @@ $cm_class_label    = ($cm_classificacao && class_exists('CentralMidi_DB')) ? Cen
 $cm_product_url    = get_permalink($cm_product_id);
 $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
 ?>
-<div class="cm-track-card centralmidi-card"
+<div class="cm-track-card cm-musica"
      data-id="<?php echo esc_attr($cm_product_id); ?>"
      data-title="<?php echo esc_attr($cm_clean_title); ?>"
      data-artist="<?php echo esc_attr($cm_artista ? $cm_artista : 'Geral'); ?>"
      data-url="<?php echo esc_url($cm_product_url); ?>"
      data-audio="<?php echo esc_url($cm_demo_audio); ?>">
 
-    <div class="cm-card-cover centralmidi-card-cover">
+    <div class="cm-musica-capa">
         <?php
         $cm_badge_text = '';
         $cm_class_upper = strtoupper(trim($cm_classificacao));
@@ -75,10 +75,6 @@ $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
 
         $cm_tooltip_text = "#M = Midis somente com Melodia\n#L = Midis somente com Letra sincronizada\n#RLM = Midis com Melodia e Letra sincronizada\nSem letra/melodia = Midi só com o instrumental";
         ?>
-            <span class="cm-badge-classificacao <?php echo $cm_class_upper ? 'cm-badge-' . esc_attr(strtolower($cm_class_upper)) : 'empty'; ?>"
-                  title="<?php echo esc_attr($cm_tooltip_text); ?>">
-                <?php echo esc_html($cm_badge_text); ?>
-            </span>
 
         <?php if (has_post_thumbnail($cm_product_id)) : ?>
             <?php echo get_the_post_thumbnail($cm_product_id, 'medium'); ?>
@@ -87,16 +83,16 @@ $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
             if ($cm_artista_foto) :
                 echo $cm_artista_foto;
             else : ?>
-                <div class="cm-cover-placeholder">
-                    <i class="ri-disc-fill"></i>
+                <div class="cm-musica-semfoto">
+                    <i class="ri-music-2-fill"></i>
                 </div>
             <?php endif;
         endif; ?>
     </div>
 
-    <div class="cm-card-content">
+    <div class="cm-musica-dados">
         <?php if (!empty($cm_artistas) && is_array($cm_artistas)) : ?>
-            <div class="cm-artist-tag">
+            <div class="cm-musica-artista">
                 <?php
                 $rendered_artists = array();
                 foreach ($cm_artistas as $index => $art_nome) {
@@ -112,46 +108,45 @@ $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
                 ?>
             </div>
         <?php elseif ($cm_artista) : ?>
-            <div class="cm-artist-tag"><?php echo esc_html($cm_artista); ?></div>
+            <div class="cm-musica-artista"><?php echo esc_html($cm_artista); ?></div>
         <?php endif; ?>
 
-        <h3 class="cm-track-title" title="<?php echo esc_attr($cm_clean_title); ?>">
+        <h3 class="cm-musica-titulo" title="<?php echo esc_attr($cm_clean_title); ?>">
             <a href="<?php echo esc_url($cm_product_url); ?>"><?php echo esc_html($cm_clean_title); ?></a>
         </h3>
 
-    </div>
-
-    <?php if ($cm_genero || $cm_mes_lancamento) : ?>
-        <div class="cm-meta-badges">
+        <div class="cm-musica-detalhes">
+            <span class="cm-musica-tipo cm-musica-tipo--<?php echo $cm_class_upper ? esc_attr(strtolower($cm_class_upper)) : 'vazio'; ?>"
+                  title="<?php echo esc_attr($cm_tooltip_text); ?>"><?php echo esc_html($cm_badge_text); ?></span>
             <?php if ($cm_genero) : ?>
-                <span class="cm-tag"><i class="ri-music-2-line"></i> <?php echo esc_html($cm_genero); ?></span>
+                <span class="cm-musica-genero"><?php echo esc_html($cm_genero); ?></span>
             <?php endif; ?>
             <?php if ($cm_mes_lancamento) : ?>
-                <span class="cm-tag"><i class="ri-calendar-line"></i> <?php echo esc_html(CentralMidi_DB::mes_nome($cm_mes_lancamento)); ?><?php echo $cm_ano_lancamento ? ' ' . esc_html($cm_ano_lancamento) : ''; ?></span>
+                <span class="cm-musica-mes"><?php echo esc_html(CentralMidi_DB::mes_nome($cm_mes_lancamento)); ?><?php echo $cm_ano_lancamento ? ' ' . esc_html($cm_ano_lancamento) : ''; ?></span>
             <?php endif; ?>
         </div>
-    <?php endif; ?>
+    </div>
 
-    <div class="cm-card-footer">
-        <div class="cm-price">
+    <div class="cm-musica-rodape">
+        <div class="cm-musica-preco">
             <?php echo $cm_price_html ? wp_kses_post($cm_price_html) : '<span class="cm-price-val">R$ 0,00</span>'; ?>
         </div>
 
-        <div class="cm-card-actions">
+        <div class="cm-musica-acoes">
             <?php if ($cm_demo_audio) : ?>
                 <button type="button" 
-                        class="cm-btn cm-btn-demo cm-play-trigger" 
+                        class="cm-musica-ouvir cm-play-trigger" 
                         title="Ouvir Demonstração" 
                         aria-label="<?php echo esc_attr(sprintf(__('Ouvir demonstração de %s', 'central-midi'), $cm_clean_title)); ?>">
                     <i class="ri-play-fill cm-icon-play"></i>
                     <i class="ri-pause-fill cm-icon-pause"></i>
-                    <span class="cm-play-text"><span class="cm-play-text-base">Ouvir</span><span class="cm-play-text-extra"> Demo</span></span>
+                    <span class="cm-play-text"><span class="cm-play-text-base">Ouvir</span></span>
                 </button>
             <?php endif; ?>
 
             <a href="<?php echo esc_url('?add-to-cart=' . $cm_product_id); ?>" 
                data-product_id="<?php echo esc_attr($cm_product_id); ?>" 
-               class="cm-btn cm-btn-buy add_to_cart_button ajax_add_to_cart"
+               class="cm-musica-comprar add_to_cart_button ajax_add_to_cart"
                title="Comprar MIDI">
                 <i class="ri-shopping-cart-line"></i> Comprar
             </a>
