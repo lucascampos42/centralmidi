@@ -83,7 +83,7 @@ while (have_posts()) : the_post();
                         <span class="cm-musica-tipo cm-musica-tipo--<?php echo esc_attr($classificacao ? strtolower($classificacao) : 'vazio'); ?>"><?php echo esc_html(array('L' => 'Letra', 'M' => 'Melodia', 'RLM' => 'Letra & Melodia')[$classificacao] ?? 'Sem Letra/Melodia'); ?></span>
                         <?php if (!empty($genero_nome)) : ?>
                             <a href="<?php echo esc_url($genero_link); ?>" class="cm-badge cm-badge-genre">
-                                <i class="ri-disc-line"></i> <?php echo esc_html($genero_nome); ?>
+                                <i class="ri-disc-line"></i> <?php echo esc_html(cmidi_nome_genero($genero_nome)); ?>
                             </a>
                         <?php endif; ?>
                     </div>
@@ -202,6 +202,7 @@ while (have_posts()) : the_post();
             <!-- Coluna Lateral de Compra / Preço & Checkout -->
             <div class="cm-product-sidebar">
                 <div class="cm-buy-card">
+                    <div class="cm-buy-principal">
                     <div class="cm-buy-price-wrap">
                         <span class="cm-buy-price-label">Valor do arquivo:</span>
                         <div class="cm-buy-price">
@@ -216,6 +217,7 @@ while (have_posts()) : the_post();
                             <i class="ri-shopping-cart-2-line"></i> Comprar Agora
                         </button>
                     </form>
+                    </div>
 
                     <!-- Lista de Vantagens e Garantias -->
                     <div class="cm-buy-features">
@@ -246,7 +248,7 @@ while (have_posts()) : the_post();
                         <?php if (!empty($genero_nome)) : ?>
                             <div class="cm-spec-row">
                                 <span class="cm-spec-k">Gênero:</span>
-                                <span class="cm-spec-v"><a href="<?php echo esc_url($genero_link); ?>"><?php echo esc_html($genero_nome); ?></a></span>
+                                <span class="cm-spec-v"><a href="<?php echo esc_url($genero_link); ?>"><?php echo esc_html(cmidi_nome_genero($genero_nome)); ?></a></span>
                             </div>
                         <?php endif; ?>
                         <div class="cm-spec-row">

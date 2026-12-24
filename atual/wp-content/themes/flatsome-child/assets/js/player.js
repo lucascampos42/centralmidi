@@ -134,7 +134,13 @@
     trilho.dataset.onda = url;
   }
 
+  // Na página da música que está no player, a compra já fica à vista na barra.
+  function marcarPaginaDaFaixa() {
+    document.body.classList.toggle('cm-player-desta-musica', !!faixa?.card?.matches('.cm-product-player-box'));
+  }
+
   function mostrarFaixa() {
+    marcarPaginaDaFaixa();
     mostrarOnda();
     titulo.textContent = faixa.titulo;
     titulo.title = faixa.titulo;
@@ -282,6 +288,7 @@
     if (faixa?.audio === nova.audio) {
       // A faixa pode ter vindo de outra página, sem o cartão desta.
       faixa.card = nova.card;
+      marcarPaginaDaFaixa();
       alternar();
       return;
     }
@@ -340,7 +347,7 @@
     mostrarTocando(false);
     faixa = null;
     barra.classList.add('hidden');
-    document.body.classList.remove('cm-player-active');
+    document.body.classList.remove('cm-player-active', 'cm-player-desta-musica');
   }
 
   function tirarDaFila(indice) {
@@ -551,6 +558,7 @@
   document.addEventListener('cmidi:pagina', () => {
     mostrarCheio(false);
     religarCartoes();
+    marcarPaginaDaFaixa();
     mostrarTocando(!audio.paused);
     mostrarTempo();
   });

@@ -407,6 +407,13 @@ body.cm-player-active #top-link.back-to-top { bottom: 165px !important; }
 }
 @keyframes cm-player-sobe { from { transform: translateY(100%); } }
 
+/* Tela baixa (celular pequeno ou com a barra do navegador aberta) */
+@media (max-width: 960px) and (max-height: 620px) {
+    #cm-global-player.is-cheio .cm-player-cover { width: 24vh; height: 24vh; }
+    #cm-global-player.is-cheio .cm-player-track-info { gap: 12px; }
+    .is-cheio .cm-player-thumb-placeholder { font-size: 4rem; }
+}
+
 /* Celular deitado */
 @media (max-width: 960px) and (max-height: 480px) {
     .is-cheio .cm-player-inner { gap: 8px !important; padding-top: 12px !important; padding-bottom: 12px !important; }

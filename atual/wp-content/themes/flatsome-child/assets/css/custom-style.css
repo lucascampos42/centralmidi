@@ -3885,3 +3885,59 @@ html body .cm-section-header .cm-play-monthly-playlist {
   width: auto !important;
   margin: 0 !important;
 }
+
+/* Selo do gênero promoção no cartão */
+html body .cm-musica .cm-musica-promo {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #b45309;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   AJUSTES DE CELULAR
+   ========================================================================== */
+@media (max-width: 600px) {
+  /* Banner da home: texto mais largo cabe em menos altura e os lançamentos sobem */
+  body.home #main .slider .banner { padding-top: 390px !important; }
+  body.home #main .slider .text-box { width: 88% !important; }
+  body.home #main .slider .text-box-content { font-size: 88% !important; }
+  body.home #main .slider .text-box :is(p, h1, h2, h3, h4) { margin-bottom: .5em; }
+
+  /* Se os dois botões não couberem lado a lado, cada um ocupa sua linha */
+  html body .cm-section-header .cm-section-actions { display: flex !important; flex-flow: row wrap !important; }
+  html body .cm-section-header .cm-section-actions > * { flex: 1 0 auto !important; min-width: max-content !important; max-width: 100% !important; }
+
+  html .cmidi-whatsapp-float { right: 12px; width: 44px; height: 44px; }
+  html .cmidi-whatsapp-float i { font-size: 25px; }
+  html .cmidi-whatsapp-float::before { display: none; }
+}
+
+/* Página da música: preço e compra sempre à vista */
+@media (max-width: 980px) {
+  .cm-product-sidebar, .cm-buy-card { display: contents; }
+  .cm-buy-principal {
+    position: sticky;
+    bottom: 10px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 10px 10px 16px;
+    border: 1px solid var(--cm-border-color);
+    border-radius: 12px;
+    background: var(--cm-bg-card);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .25);
+  }
+  .cm-buy-principal :is(.cm-buy-price-wrap, .cm-single-cart-form) { margin: 0; }
+  .cm-buy-principal .cm-buy-price-label { display: none; }
+  .cm-buy-principal .cm-buy-price .amount { font-size: 22px; white-space: nowrap; }
+  .cm-buy-principal .cm-single-cart-form { flex: 1; }
+  .cm-buy-principal .cm-btn-buy-single { margin: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .cm-product-sidebar :is(.cm-buy-features, .cm-specs-list) { margin: 0; padding: 16px; border: 1px solid var(--cm-border-color); border-radius: 16px; background: var(--cm-bg-card); }
+  .cm-player-active .cm-buy-principal { bottom: 84px; }
+  .cm-player-desta-musica .cm-buy-principal { position: static; }
+  body.single-product:not(.cm-player-active) .cmidi-whatsapp-float { bottom: 90px; }
+  body.single-product.cm-player-active:not(.cm-player-desta-musica) .cmidi-whatsapp-float { bottom: 162px !important; }
+}

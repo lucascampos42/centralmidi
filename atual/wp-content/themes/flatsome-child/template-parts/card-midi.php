@@ -119,7 +119,7 @@ $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
             <span class="cm-musica-tipo cm-musica-tipo--<?php echo $cm_class_upper ? esc_attr(strtolower($cm_class_upper)) : 'vazio'; ?>"
                   title="<?php echo esc_attr($cm_tooltip_text); ?>"><?php echo esc_html($cm_badge_text); ?></span>
             <?php if ($cm_genero) : ?>
-                <span class="cm-musica-genero"><?php echo esc_html($cm_genero); ?></span>
+                <span class="cm-musica-genero<?php echo $cm_genero === '*PROMOCAO*' ? ' cm-musica-promo' : ''; ?>"><?php echo esc_html(cmidi_nome_genero($cm_genero)); ?></span>
             <?php endif; ?>
             <?php if ($cm_mes_lancamento) : ?>
                 <span class="cm-musica-mes"><?php echo esc_html(CentralMidi_DB::mes_nome($cm_mes_lancamento)); ?><?php echo $cm_ano_lancamento ? ' ' . esc_html($cm_ano_lancamento) : ''; ?></span>

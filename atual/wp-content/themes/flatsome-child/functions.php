@@ -141,6 +141,11 @@ add_action('after_setup_theme', function() {
 
 // 2. Carrega CSS e scripts
 /** Registra um JS do tema: no rodapé, sem travar a página, e com versão pela data do arquivo. */
+// O gênero "*PROMOCAO*" tem asteriscos para vir primeiro nas listas; na tela mostra "Promoção".
+function cmidi_nome_genero($nome) {
+    return $nome === '*PROMOCAO*' ? 'Promoção' : $nome;
+}
+
 function cmidi_enqueue_script($nome, $deps = array()) {
     $arquivo = "/assets/js/{$nome}.js";
     wp_enqueue_script("cmidi-{$nome}", get_stylesheet_directory_uri() . $arquivo, $deps, filemtime(get_stylesheet_directory() . $arquivo), array(
