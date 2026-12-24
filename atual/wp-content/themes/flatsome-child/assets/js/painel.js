@@ -66,6 +66,7 @@ new Vue({
   el: '#app',
   data: {
     activeTab: 'produtos',
+    pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', carregando: false, erro: '' },
     demoAudit: null,
     isAuditingDemos: false,
     isSwappingPairs: false,
@@ -88,14 +89,14 @@ new Vue({
     stats: { total: 0, withDemo: 0 },
     products: [],
     toast: { show: false, message: '', type: 'success' },
-    taxonomies: { product_cat: [], genero_musical: [], mes_de_lancamento: [], tipo: [] },
+    taxonomies: { product_cat: [], genero_musical: [], mes_de_lancamento: [] },
     filters: {
       filtro_artista: '',
       filtro_genero: '',
       filtro_mes: '',
-      filtro_tipo: '',
       filtro_demo: 'all',
       filtro_demo_search: '',
+      filtro_status: '',
       search: '',
       search_id: ''
     },
@@ -133,6 +134,9 @@ new Vue({
       if (this.activeTab === 'lancamentos') {
         if (this.lanc.pasta) r.set('mes', this.lanc.pasta);
         if (this.lanc.filtro) r.set('ver', this.lanc.filtro);
+      } else if (this.activeTab === 'pedidos') {
+        r.set('ver', this.pedidos.filtro || 'todos');
+        if (this.pedidos.pagina > 1) r.set('pagina', this.pedidos.pagina);
       } else if (this.activeTab === 'demos') {
         r.set('ver', this.demoSecao);
       } else if (this.activeTab === 'fotos') {
@@ -235,6 +239,7 @@ new Vue({
   watch: {
     activeTab(aba) {
       if (aba === 'demos' && !this.demoAudit && !this.isAuditingDemos) this.runDemoAudit();
+      if (aba === 'pedidos') this.carregarPedidos(this.pedidos.pagina);
       if (aba === 'lancamentos' && !this.lanc.carregando && !this.lanc.enviando) this.abrirMes(this.lanc.pasta);
     },
     filters: {
@@ -273,13 +278,15 @@ new Vue({
       const l = this.lanc;
       if (this.activeTab === 'lancamentos' && !document.hidden && l.pasta && !l.carregando && !l.enviando && !l.publicando) this.abrirMes(l.pasta, true);
     }, 15000);
+    setInterval(() => {
+      if (this.activeTab === 'pedidos' && !document.hidden && !this.pedidos.carregando) this.carregarPedidos(this.pedidos.pagina, true);
+    }, 60000);
   },
   methods: {
     async init() {
       await Promise.all([
         this.loadTaxonomy('genero_musical'),
         this.loadTaxonomy('mes_de_lancamento'),
-        this.loadTaxonomy('tipo'),
         this.loadStats()
       ]);
       if (this.activeTab === 'produtos') {
@@ -289,7 +296,7 @@ new Vue({
     },
     aplicarRota() {
       const r = new URLSearchParams(location.search);
-      const tela = ['lancamentos', 'demos', 'fotos'].includes(r.get('tela')) ? r.get('tela') : 'produtos';
+      const tela = ['lancamentos', 'pedidos', 'demos', 'fotos'].includes(r.get('tela')) ? r.get('tela') : 'produtos';
       const ver = r.get('ver') || '';
       const listaAntes = this.listaProdutos;
       const outraTela = this.activeTab !== tela;
@@ -301,6 +308,11 @@ new Vue({
         if (!outraTela && mes !== this.lanc.pasta) this.abrirMes(mes); // vindo de outra tela, o watch abre
         this.lanc.pasta = mes;
         this.lanc.filtro = ['todas', 'pendentes', 'prontas', 'loja'].includes(ver) ? ver : '';
+      } else if (tela === 'pedidos') {
+        this.pedidos.filtro = ['aguardando', 'pagos', 'cancelados'].includes(ver) ? ver : '';
+        this.pedidos.pagina = this.paginaRota;
+        if (!outraTela) this.carregarPedidos(this.paginaRota); // vindo de outra tela, o watch carrega
+        this.paginaRota = 0;
       } else if (tela === 'demos') {
         if (['pairs', 'orphans', 'fixable', 'missing'].includes(ver)) this.demoSecao = ver;
       } else if (tela === 'fotos') {
@@ -326,6 +338,26 @@ new Vue({
       const response = await fetch(ajaxUrl, { method: 'POST', body: formData });
       if (response.status === 400 || response.status === 403) throw new Error('Sua sessão expirou. Recarregue a página.');
       return response.json();
+    },
+    async carregarPedidos(pagina, silencioso = false) {
+      const ped = this.pedidos;
+      const pedido = this.pedidoPedidos = (this.pedidoPedidos || 0) + 1;
+      ped.pagina = pagina;
+      if (!silencioso) ped.carregando = true;
+      try {
+        const res = await this.callApi('cm_admin_pedidos', { pagina, filtro: ped.filtro });
+        if (pedido !== this.pedidoPedidos) return; // já pediu outra lista
+        if (!res || !res.success) throw new Error((res && res.data) || 'Não foi possível carregar os pedidos.');
+        Object.assign(ped, res.data, { erro: '' });
+      } catch (e) {
+        if (pedido === this.pedidoPedidos) ped.erro = e instanceof TypeError || e instanceof SyntaxError ? 'Sem conexão com o servidor.' : e.message;
+      } finally {
+        if (pedido === this.pedidoPedidos) ped.carregando = false;
+      }
+    },
+    filtrarPedidos(filtro) {
+      Object.assign(this.pedidos, { filtro, itens: [] });
+      this.carregarPedidos(1);
     },
     async loadStats() {
       const data = await this.callApi('pa_admin_stats');
@@ -388,7 +420,7 @@ new Vue({
       if (field === 'product_cat') value = mesclar(p.artista_ids, p.artista_id);
       else if (field === 'genero_musical') value = mesclar(p.genero_ids, p.genero_ids[0]);
       else if (field === 'mes_de_lancamento') value = mesclar(p.mes_ids, p.mes_ids[0]);
-      else if (field === 'tipo') value = mesclar(p.tipo_ids, p.tipo_ids[0]);
+      else if (field === 'publicada') value = Number(p.publicada);
       else value = p[field === '_regular_price' ? 'preco' : (field === 'post_title' ? 'title' : field)];
 
       try {
@@ -436,8 +468,6 @@ new Vue({
         p.genero_ids = row.genero_ids || [];
       } else if (field === 'mes_de_lancamento') {
         p.mes_ids = row.mes_ids || [];
-      } else if (field === 'tipo') {
-        p.tipo_ids = row.tipo_ids || [];
       } else if (field === 'rlm') {
         p.rlm = row.rlm;
       }
@@ -495,6 +525,16 @@ new Vue({
       const anterior = p.rlm;
       p.rlm = anterior === valor ? '' : valor;
       if (!(await this.saveProduct(p, 'rlm'))) p.rlm = anterior;
+    },
+    async alternarPublicada(p) {
+      p.publicada = !p.publicada;
+      if (!(await this.saveProduct(p, 'publicada'))) {
+        p.publicada = !p.publicada;
+        return;
+      }
+      this.showToast(p.publicada ? 'Publicada na loja' : 'Tirada da loja', 'success');
+      if (this.telaLoja) this.mesAberto.lancadas += p.publicada ? 1 : -1;
+      this.loadStats();
     },
     filtrarPorArtista(artista) {
       this.filtroArtista.artista_busca = artista ? artista.name : '';

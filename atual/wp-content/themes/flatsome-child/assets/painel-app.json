@@ -1,0 +1,15 @@
+{
+  "id": "/ferramentas-admin/",
+  "name": "Painel Central MIDI",
+  "short_name": "Painel MIDI",
+  "lang": "pt-BR",
+  "start_url": "/ferramentas-admin/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#12141a",
+  "theme_color": "#12141a",
+  "icons": [
+    { "src": "img/painel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/painel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

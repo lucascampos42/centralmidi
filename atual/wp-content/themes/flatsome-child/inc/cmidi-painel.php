@@ -151,6 +151,14 @@ function cmidi_sync_mes_meta($product_id, $term) {
     cmidi_sync_tabela_colunas($product_id, array('mes_lancamento' => $mes, 'ano_lancamento' => $ano));
 }
 
+// A loja só vende MIDI: o tipo entra sozinho em todo produto, venha do painel ou do WordPress.
+add_action('save_post_product', 'cmidi_tipo_midi', 20);
+function cmidi_tipo_midi($product_id) {
+    if (get_post_status($product_id) !== 'auto-draft' && taxonomy_exists('tipo')) {
+        wp_set_object_terms($product_id, 'MIDI', 'tipo');
+    }
+}
+
 add_action('wp_ajax_pa_admin_stats', 'pa_admin_stats');
 function pa_admin_stats() {
     check_ajax_referer('pa_admin_nonce', '_wpnonce');
@@ -172,7 +180,7 @@ function pa_admin_get_taxonomy_terms() {
     check_ajax_referer('pa_admin_nonce', '_wpnonce');
     if (!current_user_can('manage_options')) wp_send_json_error('Acesso negado');
     $tax = isset($_POST['taxonomy']) ? sanitize_key($_POST['taxonomy']) : '';
-    if (!in_array($tax, array('genero_musical', 'mes_de_lancamento', 'tipo', 'product_cat'))) wp_send_json_error('Taxonomia inválida');
+    if (!in_array($tax, array('genero_musical', 'mes_de_lancamento', 'product_cat'))) wp_send_json_error('Taxonomia inválida');
     $terms = get_terms(array('taxonomy' => $tax, 'hide_empty' => false));
     $result = array();
     foreach ($terms as $t) {
@@ -195,7 +203,6 @@ function pa_admin_list_products() {
 
     $filtro_genero  = isset($_POST['filtro_genero'])  ? (array)$_POST['filtro_genero'] : array();
     $filtro_mes     = isset($_POST['filtro_mes'])     ? (array)$_POST['filtro_mes'] : array();
-    $filtro_tipo    = isset($_POST['filtro_tipo'])    ? (array)$_POST['filtro_tipo'] : array();
     $filtro_artista = isset($_POST['filtro_artista']) ? (array)$_POST['filtro_artista'] : array();
     $filtro_demo    = isset($_POST['filtro_demo'])    ? $_POST['filtro_demo'] : 'all';
     $filtro_demo_search = isset($_POST['filtro_demo_search']) ? trim($_POST['filtro_demo_search']) : '';
@@ -203,13 +210,14 @@ function pa_admin_list_products() {
     // Normalize: remove empty string values from single-select dropdowns
     $filtro_genero  = array_filter($filtro_genero);
     $filtro_mes     = array_filter($filtro_mes);
-    $filtro_tipo    = array_filter($filtro_tipo);
     $filtro_artista = array_filter($filtro_artista);
 
     global $wpdb;
 
     $join  = "";
-    $where = "p.post_type='product' AND p.post_status='publish'";
+    // Inclui as que estão fora da loja: sem isso, desmarcar "Publicada" faria a música sumir do painel.
+    $status = array('publish' => "'publish'", 'draft' => "'draft'")[$_POST['filtro_status'] ?? ''] ?? "'publish','draft'";
+    $where  = "p.post_type='product' AND p.post_status IN ($status)";
 
     if ($search_id > 0) {
         $where .= $wpdb->prepare(" AND p.ID = %d", $search_id);
@@ -218,7 +226,6 @@ function pa_admin_list_products() {
         $all_tax_filters = array();
         if (!empty($filtro_genero))  $all_tax_filters['genero_musical'] = array_map('intval', $filtro_genero);
         if (!empty($filtro_mes))     $all_tax_filters['mes_de_lancamento'] = array_map('intval', $filtro_mes);
-        if (!empty($filtro_tipo))    $all_tax_filters['tipo'] = array_map('intval', $filtro_tipo);
         if (!empty($filtro_artista)) $all_tax_filters['product_cat'] = array_map('intval', $filtro_artista);
 
         $tax_match_ids = null;
@@ -250,7 +257,7 @@ function pa_admin_list_products() {
 
     $total    = (int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} p $join WHERE $where");
     $products = $wpdb->get_results($wpdb->prepare(
-        "SELECT p.ID, p.post_title,
+        "SELECT p.ID, p.post_title, p.post_status,
             (SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=p.ID AND meta_key='_regular_price' ORDER BY meta_id ASC LIMIT 1) as regular_price,
             (SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=p.ID AND meta_key='_thumbnail_id' ORDER BY meta_id ASC LIMIT 1) as thumb_id
          FROM {$wpdb->posts} p
@@ -264,7 +271,7 @@ function pa_admin_list_products() {
         $ids      = wp_list_pluck($products, 'ID');
         $ids_flat = implode(',', array_map('intval', $ids));
 
-        // Gênero/mês/tipo continuam vindo das taxonomias (o admin filtra por term_id).
+        // Gênero e mês continuam vindo das taxonomias (o admin filtra por term_id).
         // Os artistas vêm do product_cat, já lidos em lote pela CentralMidi_DB.
         $term_rows = $wpdb->get_results(
             "SELECT tr.object_id, t.term_id, t.name, tt.taxonomy
@@ -272,7 +279,7 @@ function pa_admin_list_products() {
              JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
              JOIN {$wpdb->terms} t ON tt.term_id = t.term_id
              WHERE tr.object_id IN ($ids_flat)
-             AND tt.taxonomy IN ('genero_musical','mes_de_lancamento','tipo')"
+             AND tt.taxonomy IN ('genero_musical','mes_de_lancamento')"
         );
 
         $terms_by_post = array();
@@ -294,20 +301,15 @@ function pa_admin_list_products() {
             $artistas   = isset($midi['artistas']) ? $midi['artistas'] : array();
             $artista_ids = isset($midi['artista_ids']) ? $midi['artista_ids'] : array();
             $generos    = array();
-            $tipos      = array();
             $meses      = array();
             $genero_ids = array();
             $mes_ids    = array();
-            $tipo_ids   = array();
 
             if (isset($pt['genero_musical'])) {
                 foreach ($pt['genero_musical'] as $t) { $generos[] = $t->name; $genero_ids[] = (int)$t->term_id; }
             }
             if (isset($pt['mes_de_lancamento'])) {
                 foreach ($pt['mes_de_lancamento'] as $t) { $meses[] = $t->name; $mes_ids[] = (int)$t->term_id; }
-            }
-            if (isset($pt['tipo'])) {
-                foreach ($pt['tipo'] as $t) { $tipos[] = $t->name; $tipo_ids[] = (int)$t->term_id; }
             }
 
             // Artista principal: nome vindo de midis.artista_id (tabela), sem postmeta.
@@ -336,12 +338,11 @@ function pa_admin_list_products() {
                 'artista_ids' => $artista_ids,
                 'generos'  => $generos,
                 'meses'    => $meses,
-                'tipos'    => $tipos,
                 'genero_ids'  => $genero_ids,
                 'mes_ids'     => $mes_ids,
-                'tipo_ids'    => $tipo_ids,
                 'preco'    => $p->regular_price ? number_format((float)$p->regular_price, 2, '.', '') : '',
                 'url_demo' => $url_demo,
+                'publicada' => $p->post_status === 'publish',
                 'rlm'      => $rlm,
                 'thumb'    => $thumb,
                 'edit_url' => admin_url('post.php?post=' . $pid . '&action=edit'),
@@ -394,11 +395,6 @@ function pa_admin_save_product() {
             cmidi_sync_mes_meta($product_id, cmidi_primeiro_termo($terms, 'mes_de_lancamento'));
             wp_cache_delete('cmidi_mes_' . $product_id, 'cmidi_terms');
             break;
-        case 'tipo':
-            $terms = array_map('intval', (array)$value);
-            $terms = array_filter($terms);
-            wp_set_post_terms($product_id, $terms, 'tipo');
-            break;
         case 'product_cat':
             $terms = array_map('intval', (array)$value);
             $terms = array_filter($terms);
@@ -413,6 +409,15 @@ function pa_admin_save_product() {
             if (function_exists('wc_delete_product_transients')) {
                 wc_delete_product_transients($product_id);
             }
+            break;
+        case 'publicada':
+            $publicar = $value === '1';
+            if (!in_array(get_post_status($product_id), array('publish', 'draft'), true) || get_post_type($product_id) !== 'product') {
+                wp_send_json_error('Produto não encontrado');
+            }
+            $ok = wp_update_post(array('ID' => $product_id, 'post_status' => $publicar ? 'publish' : 'draft'), true);
+            if (is_wp_error($ok)) wp_send_json_error($ok->get_error_message());
+            cmidi_sync_tabela_colunas($product_id, array('publicado' => (int) $publicar));
             break;
         case 'post_title':
             wp_update_post(array('ID' => $product_id, 'post_title' => sanitize_text_field($value)));
@@ -454,7 +459,8 @@ function pa_admin_buscar_artistas() {
 function pa_admin_export_where($req, &$where, &$join) {
     global $wpdb;
     $join  = '';
-    $where = "p.post_type='product' AND p.post_status='publish'";
+    $status = ($req['filtro_status'] ?? '') === 'draft' ? 'draft' : 'publish';
+    $where  = "p.post_type='product' AND p.post_status='$status'";
 
     $search_id = isset($req['search_id']) ? (int)$req['search_id'] : 0;
     if ($search_id > 0) {
@@ -464,7 +470,7 @@ function pa_admin_export_where($req, &$where, &$join) {
 
     $filtros = array();
     foreach (array('filtro_genero' => 'genero_musical', 'filtro_mes' => 'mes_de_lancamento',
-                   'filtro_tipo' => 'tipo', 'filtro_artista' => 'product_cat') as $k => $tax) {
+                   'filtro_artista' => 'product_cat') as $k => $tax) {
         $v = isset($req[$k]) ? array_filter((array)$req[$k]) : array();
         if (!empty($v)) $filtros[$tax] = array_map('intval', $v);
     }
@@ -1326,4 +1332,57 @@ function cm_admin_publicar_lancamento_ajax() {
         'publicado' => 1,
     )));
     cm_admin_create_product_from_orphan_ajax();
+}
+
+/** Pedidos do mais novo para o mais antigo, com a situação do pagamento. Só leitura. */
+add_action('wp_ajax_cm_admin_pedidos', 'cm_admin_pedidos_ajax');
+function cm_admin_pedidos_ajax() {
+    cmidi_painel_verificar();
+    $grupos = array(
+        'aguardando' => array('pending', 'on-hold'),
+        'pagos'      => array('processing', 'completed'),
+        'cancelados' => array('cancelled', 'failed', 'refunded'),
+    );
+    $filtro = isset($_POST['filtro']) ? sanitize_key($_POST['filtro']) : '';
+    $busca  = wc_get_orders(array(
+        'type'     => 'shop_order',
+        'status'   => $grupos[$filtro] ?? array_merge(...array_values($grupos)),
+        'limit'    => 20,
+        'page'     => max(1, (int) ($_POST['pagina'] ?? 1)),
+        'paginate' => true,
+        'orderby'  => 'date',
+        'order'    => 'DESC',
+    ));
+
+    $itens = array();
+    foreach ($busca->orders as $pedido) {
+        $status = $pedido->get_status();
+        $pago   = $pedido->get_date_paid();
+        if (in_array($status, $grupos['cancelados'], true)) {
+            $pagamento = 'cancelado';
+            $situacao  = wc_get_order_status_name($status);
+        } elseif ($pago || in_array($status, $grupos['pagos'], true)) {
+            $pagamento = 'pago';
+            $situacao  = 'Pago';
+        } else {
+            $pagamento = 'aguardando';
+            $situacao  = 'Aguardando';
+        }
+        $itens[] = array(
+            'id'        => $pedido->get_id(),
+            'numero'    => $pedido->get_order_number(),
+            'data'      => $pedido->get_date_created()->date_i18n('d/m/Y H:i'),
+            'cliente'   => trim($pedido->get_formatted_billing_full_name()),
+            'email'     => $pedido->get_billing_email(),
+            'musicas'   => array_values(array_map(function ($i) { return $i->get_name(); }, $pedido->get_items())),
+            'total'     => html_entity_decode(wp_strip_all_tags($pedido->get_formatted_order_total()), ENT_QUOTES, 'UTF-8'),
+            // O PayPal põe o e-mail do pagador no nome: "PayPal (fulano@...)".
+            'forma'     => trim(preg_replace('/\s*\([^)]*@[^)]*\)/', '', $pedido->get_payment_method_title())) ?: 'Não informada',
+            'pagamento' => $pagamento,
+            'situacao'  => $situacao,
+            'pago_em'   => $pago && $pagamento === 'pago' ? 'em ' . $pago->date_i18n('d/m/Y H:i') : '',
+            'url'       => $pedido->get_edit_order_url(),
+        );
+    }
+    wp_send_json_success(array('itens' => $itens, 'total' => (int) $busca->total, 'paginas' => max(1, (int) $busca->max_num_pages)));
 }

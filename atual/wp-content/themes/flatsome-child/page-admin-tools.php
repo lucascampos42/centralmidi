@@ -7,6 +7,16 @@ if (!is_user_logged_in() || !current_user_can('manage_options')) {
   wp_redirect(wp_login_url(home_url(wp_unslash($_SERVER['REQUEST_URI']))));
   exit;
 }
+// Instalável no celular e no computador. Sem service worker: o painel só faz sentido com internet.
+add_action('wp_head', function () {
+  $uri = get_stylesheet_directory_uri() . '/assets';
+  ?>
+  <link rel="manifest" href="<?php echo esc_url($uri . '/painel-app.json'); ?>">
+  <link rel="icon" href="<?php echo esc_url($uri . '/img/painel-192.png'); ?>">
+  <link rel="apple-touch-icon" href="<?php echo esc_url($uri . '/img/painel-192.png'); ?>">
+  <meta name="apple-mobile-web-app-title" content="Painel MIDI">
+  <?php
+});
 get_header();
 $ajax_url = admin_url('admin-ajax.php');
 $nonce = wp_create_nonce('pa_admin_nonce');
@@ -34,6 +44,9 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           </button>
           <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'lancamentos' }" @click="activeTab = 'lancamentos'">
             <i class="ri-calendar-event-line" aria-hidden="true"></i> Lançamentos
+          </button>
+          <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'pedidos' }" @click="activeTab = 'pedidos'">
+            <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Pedidos
           </button>
           <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'demos' }" @click="activeTab = 'demos'">
             <i class="ri-headphone-line" aria-hidden="true"></i> Demos
@@ -72,14 +85,15 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <option value="">Mês</option>
             <option v-for="t in taxonomies.mes_de_lancamento" :key="t.id" :value="t.id">{{ t.name }}</option>
           </select>
-          <select v-model="filters.filtro_tipo" :class="{ ativo: filters.filtro_tipo }" aria-label="Filtrar por tipo">
-            <option value="">Tipo</option>
-            <option v-for="t in taxonomies.tipo" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
           <select v-model="filters.filtro_demo" :class="{ ativo: filters.filtro_demo !== 'all' }" aria-label="Filtrar por demo">
             <option value="all">Demo</option>
             <option value="has">Com demo</option>
             <option value="none">Sem demo</option>
+          </select>
+          <select v-model="filters.filtro_status" :class="{ ativo: filters.filtro_status }" aria-label="Filtrar por publicação">
+            <option value="">Publicação</option>
+            <option value="publish">Publicadas</option>
+            <option value="draft">Fora da loja</option>
           </select>
           <button v-if="temFiltro" type="button" @click="clearFilters" class="button quieto">Limpar filtros</button>
           <button type="button" @click="checkDuplicates" class="button" :disabled="isCheckingDupes">
@@ -97,11 +111,11 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <thead>
               <tr>
                 <th style="width: 54px;"><span class="screen-reader-text">Ouvir</span></th>
-                <th style="width: 24%;">Música</th>
+                <th>Publicada</th>
+                <th style="width: 22%;">Música</th>
                 <th style="width: 15%;">Artista</th>
                 <th>Classificação</th>
                 <th style="width: 12%;">Gênero</th>
-                <th style="min-width: 84px;">Tipo</th>
                 <th style="min-width: 104px;">Mês</th>
                 <th class="num" style="width: 90px;">Preço (R$)</th>
                 <th style="width: 18%;">Arquivo da demo</th>
@@ -116,6 +130,10 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
                           :aria-label="p.url_demo ? 'Ouvir ' + p.title : 'Sem demo'" @click="tocar(p.url_demo, p.title)">
                     <i :class="player.url && player.url === p.url_demo ? 'ri-volume-up-fill' : 'ri-play-fill'"></i>
                   </button>
+                </td>
+                <td data-label="Publicada" class="col-publicada">
+                  <input type="checkbox" :checked="p.publicada" :disabled="p.isSaving" :aria-label="'Publicada na loja: ' + p.title"
+                         :title="p.publicada ? 'Está na loja. Desmarque para tirar.' : 'Fora da loja. Marque para publicar.'" @click.prevent="alternarPublicada(p)">
                 </td>
                 <td data-label="Música">
                   <input type="text" class="cell-edit musica" :value="p.title" :title="p.title" aria-label="Música"
@@ -143,12 +161,6 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
                   <select v-model="p.genero_ids[0]" class="cell-edit" aria-label="Gênero" @change="saveProduct(p, 'genero_musical')" :disabled="p.isSaving">
                     <option value="">Nenhum</option>
                     <option v-for="t in taxonomies.genero_musical" :key="t.id" :value="t.id">{{ t.name }}</option>
-                  </select>
-                </td>
-                <td data-label="Tipo">
-                  <select v-model="p.tipo_ids[0]" class="cell-edit" aria-label="Tipo" @change="saveProduct(p, 'tipo')" :disabled="p.isSaving">
-                    <option value="">Nenhum</option>
-                    <option v-for="t in taxonomies.tipo" :key="t.id" :value="t.id">{{ t.name }}</option>
                   </select>
                 </td>
                 <td data-label="Mês">
@@ -488,7 +500,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
 
         <div v-if="mesAberto" class="linha-topo">
           <div class="secoes" role="group" aria-label="Mostrar">
-            <button v-for="f in [['todas', 'A lançar', lanc.itens.length], ['pendentes', 'Pendentes', lanc.itens.length - prontas.length], ['prontas', 'Prontas', prontas.length], ['loja', 'Na loja', mesAberto.lancadas]]" :key="f[0]" type="button"
+            <button v-for="f in [['todas', 'A lançar', lanc.itens.length], ['pendentes', 'Pendentes', lanc.itens.length - prontas.length], ['prontas', 'Prontas', prontas.length], ['loja', 'Lançadas', mesAberto.lancadas]]" :key="f[0]" type="button"
                     :class="{ 'is-active': lanc.filtro === f[0] }" :aria-pressed="String(lanc.filtro === f[0])" @click="lanc.filtro = f[0]">{{ f[1] }} <strong>{{ f[2] }}</strong></button>
           </div>
           <p v-if="lanc.filtro !== 'loja'">Cada ajuste salva sozinho e aparece nos outros computadores. Só vai para a loja ao publicar.</p>
@@ -550,6 +562,43 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           </table>
         </div>
         <div v-else class="vazio"><span v-if="lanc.carregando" class="save-spinner"></span><template v-else><i class="ri-check-double-line" aria-hidden="true"></i>{{ lanc.itens.length ? 'Nenhuma música nesta situação.' : 'Nada pendente neste mês.' }}</template></div>
+      </div>
+
+      <!-- PEDIDOS -->
+      <div v-show="activeTab === 'pedidos'" class="painel-aba">
+        <div class="linha-topo">
+          <div class="secoes" role="group" aria-label="Mostrar">
+            <button v-for="f in [['', 'Todos'], ['aguardando', 'Aguardando pagamento'], ['pagos', 'Pagos'], ['cancelados', 'Cancelados']]" :key="f[0]" type="button"
+                    :class="{ 'is-active': pedidos.filtro === f[0] }" :aria-pressed="String(pedidos.filtro === f[0])" @click="filtrarPedidos(f[0])">{{ f[1] }}</button>
+          </div>
+          <p>Do mais novo para o mais antigo. A lista se atualiza sozinha.</p>
+        </div>
+        <p v-if="pedidos.erro" class="code-danger" role="alert">{{ pedidos.erro }}</p>
+        <div class="tabela">
+          <div v-if="pedidos.carregando" class="carregando" role="status" aria-label="Carregando"></div>
+          <table v-if="pedidos.itens.length" class="results-table prod-table pedidos-table">
+            <thead><tr><th>Pedido</th><th>Data</th><th>Cliente</th><th>Músicas</th><th class="num">Total</th><th>Forma de pagamento</th><th>Pagamento</th><th></th></tr></thead>
+            <tbody>
+              <tr v-for="o in pedidos.itens" :key="o.id">
+                <td data-label="Pedido"><strong>#{{ o.numero }}</strong></td>
+                <td data-label="Data">{{ o.data }}</td>
+                <td data-label="Cliente"><div>{{ o.cliente || 'Sem nome' }}<small>{{ o.email }}</small></div></td>
+                <td data-label="Músicas"><div>{{ o.musicas[0] || 'Sem itens' }}<details v-if="o.musicas.length > 1"><summary>e mais {{ o.musicas.length - 1 }}</summary><span v-for="(m, i) in o.musicas.slice(1)" :key="i">{{ m }}</span></details></div></td>
+                <td data-label="Total" class="num">{{ o.total }}</td>
+                <td data-label="Forma">{{ o.forma }}</td>
+                <td data-label="Pagamento"><div><span class="pag" :class="'pag-' + o.pagamento">{{ o.situacao }}</span><small v-if="o.pago_em">{{ o.pago_em }}</small></div></td>
+                <td data-label=""><a class="button button-sm" :href="o.url" target="_blank" :aria-label="'Abrir pedido ' + o.numero">Abrir</a></td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-else-if="!pedidos.carregando && !pedidos.erro" class="vazio"><i class="ri-shopping-bag-3-line" aria-hidden="true"></i>{{ pedidos.filtro === 'aguardando' ? 'Nenhum pedido aguardando pagamento.' : 'Nenhum pedido aqui.' }}</div>
+        </div>
+        <div v-if="pedidos.itens.length" class="prod-pagination">
+          <span class="esq"><strong>{{ num(pedidos.total) }}</strong> {{ pedidos.total === 1 ? 'pedido' : 'pedidos' }}</span>
+          <button type="button" class="button button-sm" :disabled="pedidos.pagina <= 1 || pedidos.carregando" aria-label="Página anterior" @click="carregarPedidos(pedidos.pagina - 1)"><i class="ri-arrow-left-s-line"></i></button>
+          <span class="meio">{{ num(pedidos.pagina) }} de {{ num(pedidos.paginas) }}</span>
+          <button type="button" class="button button-sm" :disabled="pedidos.pagina >= pedidos.paginas || pedidos.carregando" aria-label="Próxima página" @click="carregarPedidos(pedidos.pagina + 1)"><i class="ri-arrow-right-s-line"></i></button>
+        </div>
       </div>
 
       <!-- CONTEÚDO DA ABA 3: FOTOS DE ARTISTAS -->

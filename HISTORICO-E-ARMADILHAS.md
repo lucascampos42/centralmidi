@@ -843,5 +843,13 @@ demo está em uso, comparar com `BINARY demo_audio`.
   Cada ajuste fica numa opção `cmidi_lanc_<md5 do caminho>` (uma por arquivo, só os campos mudados),
   para dois computadores prepararem o mês juntos; a tela se atualiza a cada 15 s. Só o que está
   "Pronta" vai à loja, no botão de publicar o mês. O que já está na loja aparece na mesma aba.
+- **Check "Publicada" (2026-12-24):** muda `post_status` e a coluna `publicado` juntos. A lista do
+  painel passou a incluir rascunhos (havia 19 invisíveis); o CSV segue só com as publicadas, salvo no filtro.
+- **Tipo sempre MIDI (2026-12-24):** saiu do painel; `cmidi_tipo_midi()` grava em todo produto salvo
+  (o painel criava produtos sem tipo). O CSV mantém a coluna.
+- **Pedidos no painel (2026-12-24):** só leitura, 20 por página. "Pago" = status concluído/processando
+  ou data de pagamento; no Pix da chave, quem marca é a pessoa, não o banco.
+- **Painel instalável (2026-12-24):** `assets/painel-app.json`, ligado só na página do painel. Sem
+  service worker de propósito. `scope` é `/` para o login do WordPress abrir dentro do aplicativo.
 - **Endereço do painel (2026-12-24):** guia, mês, filtros e página ficam na URL (`rota` em `painel.js`).
   O `popstate` de `navegacao.js` ignora o painel; sem isso cada "voltar" recarregava a página.
