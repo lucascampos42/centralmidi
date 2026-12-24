@@ -826,3 +826,13 @@ demo está em uso, comparar com `BINARY demo_audio`.
   por id, não pelas classes `form-row-*`.
 - **QR code do Pix:** as mídias 970608 (home) e 970610 (Serviços) apontam para o mesmo
   arquivo em `uploads/2026/12/`; trocar a imagem ali não exige editar as páginas.
+- **Parte de baixo da home (2026-12-24):** as seções `.cm-inst` ficam no conteúdo da página 14
+  (UX Builder, blocos `ux_html`); o CSS está no fim de `custom-style.css`.
+- **Newsletter (2026-12-24):** `inc/cmidi-newsletter.php`. Só guarda o e-mail (painel → Mensagens →
+  Newsletter, com download em CSV); não envia nada. Aparece em duas faixas da home, por
+  `[cmidi_newsletter]`, e na janela do topo no computador. Sem nonce de propósito (página em cache).
+- **SEO (2026-12-24):** canonical, robots e sitemap são do SEOPress; o tema não imprime mais os
+  seus (o antigo apontava artista e catálogo para uma música). `inc/cmidi-seo.php` só completa
+  descrições: o texto das músicas é um código antigo ("77018") e não serve de descrição.
+  Carrinho, finalização, conta, favoritos e ferramentas têm noindex no campo do SEOPress.
+  O `robots.txt` é um arquivo na raiz do servidor, fora do git, e o Cloudflare o guarda por 4 h.

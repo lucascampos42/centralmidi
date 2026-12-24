@@ -356,14 +356,7 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
                     <h3 class="cm-banner-title">Newsletter</h3>
                     <p class="cm-banner-subtitle">Inscreva-se em nossa lista para receber promoções exclusivas, lançamentos e novidades musicais em primeira mão!</p>
                     
-                    <!-- Formulário Nativo -->
-                    <?php
-                    if (function_exists('cmidi_render_contact_form')) {
-                        echo cmidi_render_contact_form();
-                    } elseif (shortcode_exists('cmidi_contact_form')) {
-                        echo do_shortcode('[cmidi_contact_form]');
-                    }
-                    ?>
+                    <?php echo cmidi_newsletter_formulario(); ?>
                 </div>
             </div>
         </div>

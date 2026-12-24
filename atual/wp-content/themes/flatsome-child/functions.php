@@ -55,23 +55,6 @@ function cmidi_admin_dashboard_card() {
     <?php
 }
 
-// 0. SEO Meta tags e Canonical
-add_action('wp_head', 'cmidi_seo_meta_tags');
-function cmidi_seo_meta_tags() {
-    if ( is_singular('product') ) {
-        global $product;
-        if ( $product ) {
-            $desc = $product->get_short_description() ?: $product->get_description();
-            $desc = wp_strip_all_tags($desc);
-            $desc = substr($desc, 0, 160);
-            echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
-        }
-    }
-    
-    // Canonical URL para todas as páginas
-    echo '<link rel="canonical" href="' . esc_url(get_permalink()) . '">' . "\n";
-}
-
 // 0. Detecção Antecipada de Tema (Prevenção de FOUC / Flash de cor e sincronização com Sistema Operacional)
 add_action('wp_head', 'cmidi_early_theme_detection', 1);
 function cmidi_early_theme_detection() {
@@ -113,6 +96,8 @@ function cmidi_local_placeholder($src) {
 
 // 1.1 Formulário de contato nativo e mensagens no painel
 require get_stylesheet_directory() . '/inc/cmidi-contato.php';
+require get_stylesheet_directory() . '/inc/cmidi-newsletter.php';
+require get_stylesheet_directory() . '/inc/cmidi-seo.php';
 require get_stylesheet_directory() . '/inc/cmidi-painel.php';
 
 // Correção e enriquecimento dinâmico do menu (Ícones modernos e links diretos)

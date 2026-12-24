@@ -70,10 +70,7 @@
     newsletter.style.display = aberta ? 'flex' : 'none';
   });
   if (mudarNewsletter) {
-    el('cm-open-newsletter-btn')?.addEventListener('click', (evento) => {
-      evento.preventDefault();
-      mudarNewsletter(true);
-    });
+    el('cm-open-newsletter-btn')?.addEventListener('click', () => mudarNewsletter(true));
     el('cm-close-newsletter-modal')?.addEventListener('click', () => mudarNewsletter(false));
     newsletter.addEventListener('click', (evento) => {
       if (evento.target === newsletter) mudarNewsletter(false);
@@ -130,5 +127,20 @@
   el('top-link')?.addEventListener('click', () => {
     const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
     scrollTo({ top: 0, behavior: semMovimento ? 'auto' : 'smooth' });
+  });
+
+  /* ---------- Copiar a chave Pix ---------- */
+
+  // No document: a home pode entrar depois, pela troca de página.
+  document.addEventListener('click', async (evento) => {
+    const botao = evento.target.closest('[data-copiar]');
+    if (!botao) return;
+    try {
+      await navigator.clipboard.writeText(botao.dataset.copiar);
+      botao.textContent = 'Copiado!';
+    } catch {
+      botao.textContent = 'Não copiou';
+    }
+    setTimeout(() => { botao.textContent = 'Copiar'; }, 2000);
   });
 })();
