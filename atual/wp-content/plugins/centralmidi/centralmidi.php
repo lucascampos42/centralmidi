@@ -61,6 +61,15 @@ function centralmidi_refresh_catalog_url_cache_on_page_change($post_id) {
 add_action('plugins_loaded', 'centralmidi_init');
 
 /**
+ * Forma de pagamento InfinitePay. A classe só pode ser carregada depois do WooCommerce.
+ */
+add_filter('woocommerce_payment_gateways', function ($gateways) {
+    require_once CENTRALMIDI_PLUGIN_DIR . 'includes/class-centralmidi-infinitepay.php';
+    $gateways[] = 'CentralMidi_InfinitePay';
+    return $gateways;
+});
+
+/**
  * Uninstall: drop the custom table.
  */
 function centralmidi_uninstall() {
