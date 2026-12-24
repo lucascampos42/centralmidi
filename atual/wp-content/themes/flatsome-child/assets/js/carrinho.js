@@ -42,6 +42,18 @@
     if (linha) Object.assign(linha.style, { opacity: '0.3', pointerEvents: 'none' });
   });
 
+  // O WooCommerce refaz a tabela ao remover: o player precisa achar as linhas novas.
+  $(document.body).on('updated_wc_div', () => document.dispatchEvent(new CustomEvent('cmidi:pagina')));
+
+  // Trocou entre Brasil e exterior: a ordem das formas de pagamento muda e a primeira fica marcada.
+  const noBrasil = () => $('#billing_country').val() === 'BR';
+  let eraBrasil = noBrasil();
+  $(document.body).on('updated_checkout', () => {
+    if (noBrasil() === eraBrasil) return;
+    eraBrasil = !eraBrasil;
+    $('input[name="payment_method"]').first().trigger('click');
+  });
+
   document.addEventListener('cmidi:pagina', () => atualizarTodos());
   window.cmidiCarrinho = { atualizar, atualizarTodos };
   atualizarTodos();

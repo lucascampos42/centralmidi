@@ -25,6 +25,21 @@
 
 		<div class="focused-checkout-header pb">
 			<?php wc_get_template( 'checkout/header.php' ); ?>
+			<?php if ( is_cart() ) : ?>
+				<div class="cm-palco-texto">
+					<h1>Seu repertório</h1>
+					<p>Ouça de novo, aumente o som e leve para a festa.</p>
+				</div>
+			<?php endif; ?>
+			<div class="cm-palco-barras" aria-hidden="true">
+				<?php
+				// Alturas fixas em forma de onda, para o desenho ser sempre o mesmo.
+				for ( $cm_i = 0; $cm_i < 72; $cm_i++ ) {
+					$cm_altura = 30 + 32 * abs( sin( $cm_i * 0.42 ) ) + 34 * abs( sin( $cm_i * 1.7 + 1 ) );
+					printf( '<i style="--h:%d%%;--t:%d"></i>', $cm_altura, ( $cm_i * 37 ) % 90 );
+				}
+				?>
+			</div>
 		</div>
 
 		<div class="row">

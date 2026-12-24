@@ -406,7 +406,7 @@
 
   // As faixas da fila apontam para os cartões da página que está na tela.
   function religarCartoes() {
-    const cartoes = new Map([...document.querySelectorAll('.cm-track-card[data-audio], .cm-single-play-btn[data-audio]')]
+    const cartoes = new Map([...document.querySelectorAll('.cm-track-card[data-audio], .cm-faixa[data-audio], .cm-single-play-btn[data-audio]')]
       .map((origem) => [origem.dataset.audio, origem.closest('.cm-product-player-box') || origem]));
     fila.forEach((item) => { item.card = cartoes.get(item.audio) || null; });
   }

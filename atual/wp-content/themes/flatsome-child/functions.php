@@ -211,6 +211,18 @@ add_filter('woocommerce_checkout_fields', function($campos) {
     }
     return $campos;
 }, 20);
+// Quem compra de fora do Brasil vê o PayPal primeiro: Pix e InfinitePay são para quem está aqui.
+add_filter('woocommerce_available_payment_gateways', function($formas) {
+    $pais = WC()->customer ? WC()->customer->get_billing_country() : '';
+    if (!$pais || $pais === 'BR') return $formas;
+    $paypal = array_intersect_key($formas, array('ppcp-gateway' => 1, 'ppcp-card-button-gateway' => 1));
+    return $paypal + $formas;
+}, 99);
+// Ao trocar entre Brasil e exterior, volta a marcar a primeira da lista (na tela, quem marca é o carrinho.js).
+add_action('woocommerce_checkout_update_order_review', function() {
+    if (!isset($_POST['country'])) return;
+    if (($_POST['country'] === 'BR') !== (WC()->customer->get_billing_country() === 'BR')) $_POST['payment_method'] = '';
+});
 // O plugin de campos do Brasil exige o CPF ao fechar o pedido, mas a tela dizia "(opcional)".
 add_filter('woocommerce_form_field', function($html, $campo) {
     return $campo === 'billing_cpf' ? preg_replace('~(?:&nbsp;|\s)*<span class="optional">.*?</span>~', '', $html) : $html;

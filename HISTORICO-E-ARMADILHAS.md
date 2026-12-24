@@ -810,3 +810,10 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **InfinitePay:** `includes/class-centralmidi-infinitepay.php` no plugin. O aviso não é
   assinado: o pedido só é pago depois de o `/payment_check` confirmar. A chave da API
   fica só no painel do WooCommerce, nunca no repo.
+- **Ordem do pagamento (2026-12-24):** a ordem geral (InfinitePay primeiro) e os nomes das
+  opções ficam no banco, no painel do WooCommerce. Para país fora do Brasil, `functions.php`
+  põe o PayPal na frente e `carrinho.js` marca a primeira opção ao trocar de país. O
+  WooCommerce lembra a última escolha na sessão: mudar a ordem não muda quem já visitou.
+  Google Pay pelo PayPal não existe para conta do Brasil (lista no próprio plugin).
+- **Fundo da home:** a pauta usa `position: sticky`, não `fixed`: dentro da seção do Flatsome
+  o `fixed` não acompanha a rolagem.

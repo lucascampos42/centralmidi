@@ -58,6 +58,8 @@ do_action( 'woocommerce_before_cart' ); ?>
 			<?php do_action( 'woocommerce_before_cart_contents' ); ?>
 
 			<?php
+			$cm_midis = CentralMidi_DB::get_midis_by_products( wp_list_pluck( WC()->cart->get_cart(), 'product_id' ) );
+			$cm_tipos = array( 'M' => 'Melodia', 'L' => 'Letra', 'RLM' => 'Letra & Melodia' );
 			foreach ( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
 				$_product   = apply_filters( 'woocommerce_cart_item_product', $cart_item['data'], $cart_item, $cart_item_key );
 				$product_id = apply_filters( 'woocommerce_cart_item_product_id', $cart_item['product_id'], $cart_item, $cart_item_key );
@@ -72,9 +74,22 @@ do_action( 'woocommerce_before_cart' ); ?>
 				$product_name = apply_filters( 'woocommerce_cart_item_name', $_product->get_name(), $cart_item, $cart_item_key );
 
 				if ( $_product && $_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
+					$cm_midi    = $cm_midis[ $product_id ] ?? array();
+					$cm_demo    = $cm_midi['demo_url'] ?? '';
+					$cm_artista = $cm_midi['artista'] ?? '';
+					// O artista e o tipo aparecem à parte; o que vem entre colchetes fica, porque distingue versões.
+					$cm_partes = explode( '/', $_product->get_name(), 2 );
+					$cm_titulo = trim( preg_replace( '/#(RLM|L|M)\b/i', '', $cm_artista && isset( $cm_partes[1] ) ? $cm_partes[1] : $_product->get_name() ) );
+					$cm_tipo   = $cm_tipos[ strtoupper( trim( $cm_midi['classificacao'] ?? '' ) ) ] ?? '';
+
 					$product_permalink = apply_filters( 'woocommerce_cart_item_permalink', $_product->is_visible() ? $_product->get_permalink( $cart_item ) : '', $cart_item, $cart_item_key );
 					?>
-					<tr class="woocommerce-cart-form__cart-item <?php echo esc_attr( apply_filters( 'woocommerce_cart_item_class', 'cart_item', $cart_item, $cart_item_key ) ); ?>">
+					<tr class="woocommerce-cart-form__cart-item <?php echo esc_attr( apply_filters( 'woocommerce_cart_item_class', 'cart_item cm-faixa', $cart_item, $cart_item_key ) ); ?>"
+						data-id="<?php echo esc_attr( $product_id ); ?>"
+						data-title="<?php echo esc_attr( $cm_titulo ); ?>"
+						data-artist="<?php echo esc_attr( $cm_artista ? $cm_artista : 'Geral' ); ?>"
+						data-url="<?php echo esc_url( $product_permalink ); ?>"
+						data-audio="<?php echo esc_url( $cm_demo ); ?>">
 
 						<td class="product-remove">
 							<?php
@@ -94,28 +109,14 @@ do_action( 'woocommerce_before_cart' ); ?>
 						</td>
 
 						<td class="product-thumbnail">
-						<?php
-						/**
-						 * Filter the product thumbnail displayed in the WooCommerce cart.
-						 *
-						 * This filter allows developers to customize the HTML output of the product
-						 * thumbnail. It passes the product image along with cart item data
-						 * for potential modifications before being displayed in the cart.
-						 *
-						 * @param string $thumbnail     The HTML for the product image.
-						 * @param array  $cart_item     The cart item data.
-						 * @param string $cart_item_key Unique key for the cart item.
-						 *
-						 * @since 2.1.0
-						 */
-						$thumbnail = apply_filters( 'woocommerce_cart_item_thumbnail', $_product->get_image(), $cart_item, $cart_item_key );
-
-						if ( ! $product_permalink ) {
-							echo $thumbnail; // PHPCS: XSS ok.
-						} else {
-							printf( '<a href="%s">%s</a>', esc_url( $product_permalink ), $thumbnail ); // PHPCS: XSS ok.
-						}
-						?>
+							<?php if ( $cm_demo ) : ?>
+								<button type="button" class="cm-disco cm-play-trigger" title="Ouvir Demo" aria-label="<?php echo esc_attr( 'Ouvir a demonstração de ' . $cm_titulo ); ?>">
+									<i class="ri-play-fill cm-icon-play" aria-hidden="true"></i>
+									<i class="ri-pause-fill cm-icon-pause" aria-hidden="true"></i>
+								</button>
+							<?php else : ?>
+								<span class="cm-disco"><i class="ri-music-2-fill" aria-hidden="true"></i></span>
+							<?php endif; ?>
 						</td>
 
 						<td scope="row" role="rowheader" class="product-name" data-title="<?php esc_attr_e( 'Product', 'woocommerce' ); ?>">
@@ -128,7 +129,11 @@ do_action( 'woocommerce_before_cart' ); ?>
 							 *
 							 * @since 2.1.0
 							 */
-							echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), $_product->get_name() ), $cart_item, $cart_item_key ) );
+							echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), esc_html( $cm_titulo ) ), $cart_item, $cart_item_key ) );
+						}
+
+						if ( $cm_artista || $cm_tipo ) {
+							echo '<span class="cm-faixa-dados">' . esc_html( implode( ', ', array_filter( array( $cm_artista, $cm_tipo ) ) ) ) . '</span>';
 						}
 
 						do_action( 'woocommerce_after_cart_item_name', $cart_item, $cart_item_key );
@@ -147,7 +152,7 @@ do_action( 'woocommerce_before_cart' ); ?>
 						?>
 						</td>
 
-						<td class="product-price" data-title="<?php esc_attr_e( 'Price', 'woocommerce' ); ?>">
+						<td class="product-price cm-musica-preco" data-title="<?php esc_attr_e( 'Price', 'woocommerce' ); ?>">
 							<?php
 								echo apply_filters( 'woocommerce_cart_item_price', WC()->cart->get_product_price( $_product ), $cart_item, $cart_item_key ); // PHPCS: XSS ok.
 							?>
