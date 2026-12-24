@@ -817,3 +817,12 @@ demo está em uso, comparar com `BINARY demo_audio`.
   Google Pay pelo PayPal não existe para conta do Brasil (lista no próprio plugin).
 - **Fundo da home:** a pauta usa `position: sticky`, não `fixed`: dentro da seção do Flatsome
   o `fixed` não acompanha a rolagem.
+- **Versões Central MIDI (2026-12-24):** `cmidi_da_casa()` reconhece pelo `[CM]` no título ou
+  pelo gênero VERSAO CENTRAL MIDI e liga o destaque dourado (cartões e sugestões da busca).
+  A busca põe na frente só quem tem `[CM]` no título (`cmidi_casa_primeiro`).
+- **Finalização sem endereço (2026-12-24):** produto é digital e nada no site usa o endereço;
+  o PayPal aceita só o país. O país fica porque muda a ordem do pagamento. Transferência
+  bancária foi desligada no painel. As colunas dos campos são definidas em `carrinho.css`
+  por id, não pelas classes `form-row-*`.
+- **QR code do Pix:** as mídias 970608 (home) e 970610 (Serviços) apontam para o mesmo
+  arquivo em `uploads/2026/12/`; trocar a imagem ali não exige editar as páginas.

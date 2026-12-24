@@ -209,8 +209,17 @@ add_filter('woocommerce_checkout_fields', function($campos) {
     if (isset($campos['order']['order_comments'])) {
         $campos['order']['order_comments']['placeholder'] = 'Algum recado sobre o pedido? (opcional)';
     }
+    // MIDI é arquivo digital: endereço não serve para nada. O país fica porque muda a ordem do pagamento.
+    if (WC()->cart && !WC()->cart->needs_shipping()) {
+        foreach (array('postcode', 'address_1', 'number', 'address_2', 'neighborhood', 'city', 'state') as $campo) {
+            unset($campos['billing']['billing_' . $campo]);
+        }
+    }
     return $campos;
-}, 20);
+}, 1000);
+add_filter('gettext_woocommerce', function($traducao, $texto) {
+    return $texto === 'Billing details' ? 'Seus dados' : $traducao;
+}, 10, 2);
 // Quem compra de fora do Brasil vê o PayPal primeiro: Pix e InfinitePay são para quem está aqui.
 add_filter('woocommerce_available_payment_gateways', function($formas) {
     $pais = WC()->customer ? WC()->customer->get_billing_country() : '';
@@ -222,6 +231,10 @@ add_filter('woocommerce_available_payment_gateways', function($formas) {
 add_action('woocommerce_checkout_update_order_review', function() {
     if (!isset($_POST['country'])) return;
     if (($_POST['country'] === 'BR') !== (WC()->customer->get_billing_country() === 'BR')) $_POST['payment_method'] = '';
+});
+// Carrinho vazio: "Retornar para a loja" leva à home, onde estão os lançamentos.
+add_filter('woocommerce_return_to_shop_redirect', function() {
+    return home_url('/');
 });
 // O plugin de campos do Brasil exige o CPF ao fechar o pedido, mas a tela dizia "(opcional)".
 add_filter('woocommerce_form_field', function($html, $campo) {
@@ -551,6 +564,17 @@ function cmidi_sort_by_song_title($orderby, $query) {
     return $orderby;
 }
 
+// Na busca, as versões Central MIDI ([CM] no nome) vêm primeiro; depois vale a ordem de sempre.
+add_filter('posts_orderby', 'cmidi_casa_primeiro', 30, 2);
+function cmidi_casa_primeiro($orderby, $query) {
+    global $wpdb;
+    $pagina_de_busca = !is_admin() && $query->is_main_query() && $query->is_search() && 'product' === $query->get('post_type');
+    if (!$pagina_de_busca && !$query->get('cmidi_casa_primeiro')) {
+        return $orderby;
+    }
+    return "({$wpdb->posts}.post_title LIKE '%[CM]%') DESC" . ($orderby ? ", {$orderby}" : '');
+}
+
 // 6.1 AJAX para Scroll Infinito (carrega de 20 em 20)
 // 7. Listagem de MIDIS por Mês (Shortcode [midis_por_mes])
 if (!function_exists('f_midis_por_mes')) {
@@ -862,6 +886,11 @@ function cmidi_render_modern_search_modal() {
     <?php
 }
 
+/** Versão feita pela Central MIDI: leva [CM] no nome ou está no gênero próprio. */
+function cmidi_da_casa($titulo, $generos) {
+    return stripos($titulo, '[cm]') !== false || in_array('VERSAO CENTRAL MIDI', (array) $generos, true);
+}
+
 /**
  * Limpa o título do MIDI para exibição na interface (PHP).
  * Preserva o post_title original no banco de dados.
@@ -931,6 +960,7 @@ function cmidi_ajax_live_search() {
         's'              => $term,
         'posts_per_page' => 8,
         'no_found_rows'  => false,
+        'cmidi_casa_primeiro' => true,
     );
 
     $query = new WP_Query($args);
@@ -976,6 +1006,7 @@ function cmidi_ajax_live_search() {
                 'title'      => $song,
                 'artist'     => $artist,
                 'genre'      => $genre_label,
+                'da_casa'    => cmidi_da_casa($raw_title, is_wp_error($genres) ? array() : $genres),
                 'url'        => get_permalink($product_id),
                 'price_html' => $price_html,
                 'image'      => $image,

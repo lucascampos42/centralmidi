@@ -76,7 +76,7 @@
 
   // price_html é o único campo que já chega como HTML, montado pelo WooCommerce.
   const htmlItem = (item, termo) => `
-    <li class="cm-suggestion-item">
+    <li class="cm-suggestion-item${item.da_casa ? ' cm-sugg--central' : ''}">
       <a href="${escapar(item.url)}" class="cm-suggestion-link">
         <div class="cm-sugg-icon"><i class="ri-play-circle-line"></i></div>
         <div class="cm-sugg-info">

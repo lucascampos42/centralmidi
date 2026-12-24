@@ -51,8 +51,9 @@ $cm_clean_title    = function_exists('cmidi_clean_song_title') ? cmidi_clean_son
 $cm_class_label    = ($cm_classificacao && class_exists('CentralMidi_DB')) ? CentralMidi_DB::classificacao_label($cm_classificacao) : '';
 $cm_product_url    = get_permalink($cm_product_id);
 $cm_price_html     = $cm_product ? $cm_product->get_price_html() : '';
+$cm_da_casa        = cmidi_da_casa($cm_title, $cm_genero);
 ?>
-<div class="cm-track-card cm-musica"
+<div class="cm-track-card cm-musica<?php echo $cm_da_casa ? ' cm-musica--central' : ''; ?>"
      data-id="<?php echo esc_attr($cm_product_id); ?>"
      data-title="<?php echo esc_attr($cm_clean_title); ?>"
      data-artist="<?php echo esc_attr($cm_artista ? $cm_artista : 'Geral'); ?>"

@@ -3119,3 +3119,55 @@ html body.home #content :is(.cm-home-releases-wrapper, .cm-month-section) { back
 @keyframes cm-pauta { to { transform: translateX(calc(var(--cm-pauta) * -1)); } }
 @media (max-width: 849px) { html body.home #content > .section:has(.cm-home-releases-wrapper) { --cm-pauta: 1100px; } }
 @media (prefers-reduced-motion: reduce) { html body.home #content > .section:has(.cm-home-releases-wrapper)::before { animation: none; } }
+
+/* Versão Central MIDI: luz dourada correndo na borda e a marca CM ao fundo. */
+html body :is(.cm-musica--central, .cm-sugg--central) {
+  isolation: isolate;
+  border-color: rgb(201 162 74 / .7) !important;
+  box-shadow: 0 3px 14px rgb(201 162 74 / .18) !important;
+}
+html body :is(.cm-musica--central, .cm-sugg--central)::before {
+  content: "";
+  display: block !important;
+  position: absolute;
+  z-index: -2;
+  top: 50%;
+  left: 50%;
+  width: 130%;
+  aspect-ratio: 1;
+  margin: -65% 0 0 -65%;
+  background: conic-gradient(#c9a24a33 0 60%, #c9a24a 88%, #f6e3ae 99%, #c9a24a33);
+  animation: cm-cobrinha 7s linear infinite;
+}
+html body :is(.cm-musica--central, .cm-sugg--central):nth-child(even)::before { animation-delay: -3s; }
+html body :is(.cm-musica--central, .cm-sugg--central):nth-child(3n)::before { animation-delay: -5s; }
+html body :is(.cm-musica--central, .cm-sugg--central)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 10px;
+  background: linear-gradient(var(--cm-veu), var(--cm-veu)), url("../img/cm-marca.webp") var(--cm-marca, calc(100% - 12px) 10px / 135px auto) no-repeat, var(--cm-bg-card);
+  --cm-veu: color-mix(in srgb, color-mix(in srgb, #e0b04a 6%, var(--cm-bg-card)) 82%, transparent);
+}
+/* O gênero vira etiqueta dourada */
+html body :is(.cm-musica--central .cm-musica-genero, .cm-sugg--central .cm-sugg-genre) { padding: 2px 8px; border-radius: 6px; background: rgb(201 162 74 / .2) !important; color: var(--cm-accent-primary) !important; font-weight: 600; }
+/* Sugestões da busca */
+html body .cm-sugg--central { --cm-marca: calc(100% - 110px) 50% / 74px auto; position: relative; overflow: hidden; border: 1px solid; border-radius: 12px; box-shadow: none !important; }
+@keyframes cm-cobrinha { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { html body :is(.cm-musica--central, .cm-sugg--central)::before { animation: none; } }
+
+/* Janela de busca: preço legível no escuro e linhas sem aperto no celular */
+html body .cm-sugg-price, html body .cm-sugg-price * { color: var(--cm-text-primary) !important; }
+html body .cm-sugg-title mark, html body .cm-sugg-artist mark { padding: 0; background: none; color: var(--cm-accent-primary); }
+@media (max-width: 549px) {
+  html body .cm-search-input-wrap { flex-flow: row nowrap !important; align-items: center !important; }
+  html body .cm-search-input-wrap .cm-search-field { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  html body .cm-search-submit-btn { flex: none !important; width: auto !important; margin: 0 !important; }
+  html body .cm-suggestions-header > span + span { display: none; }
+  html body .cm-suggestion-link { gap: 10px; padding: 10px; }
+  html body .cm-sugg-title { white-space: normal; }
+  html body .cm-sugg-meta { flex-wrap: wrap; gap: 2px 8px; }
+  html body .cm-sugg-genre { white-space: nowrap; }
+  html body .cm-sugg--central { --cm-marca: 0 0 / 0 0; }
+}
