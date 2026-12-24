@@ -61,7 +61,7 @@ if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
 			<div class="cm-toolbar-actions">
 				<form class="cm-catalog-sort" method="get" action="<?php echo esc_url( home_url( '/midis/' ) ); ?>">
 					<label for="cm-ordem-select">Ordenar por</label>
-					<select id="cm-ordem-select" name="ordem" onchange="this.form.submit();">
+					<select id="cm-ordem-select" name="ordem" onchange="this.form.requestSubmit();">
 						<option value="nome" <?php selected( $cm_ordem, 'nome' ); ?>>Nome (A–Z)</option>
 						<option value="nome-desc" <?php selected( $cm_ordem, 'nome-desc' ); ?>>Nome (Z–A)</option>
 						<option value="data" <?php selected( $cm_ordem, 'data' ); ?>>Mais recentes</option>

@@ -18,8 +18,7 @@ $site_url = home_url('/');
 $is_logged_in = is_user_logged_in();
 $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/my-account/');
 $cart_url = function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/cart/');
-$cart_count = (function_exists('WC') && WC()->cart) ? WC()->cart->get_cart_contents_count() : 0;
-$cart_total = (function_exists('WC') && WC()->cart) ? WC()->cart->get_cart_total() : 'R$ 0,00';
+$cart_badge = cmidi_cart_badge_fragments();
 
 $logo_src = get_stylesheet_directory_uri() . '/assets/images/placeholder.png';
 $logo_id = get_theme_mod('site_logo');
@@ -169,9 +168,9 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
             <a href="<?php echo esc_url($cart_url); ?>" class="cm-action-btn cm-cart-btn" title="Ver Carrinho" aria-label="Carrinho">
                 <div class="cm-cart-icon-wrap">
                     <i class="ri-shopping-cart-2-line"></i>
-                    <span class="cm-cart-badge" id="cm-cart-contents-count"><?php echo esc_html($cart_count); ?></span>
+                    <?php echo $cart_badge['#cm-cart-contents-count']; ?>
                 </div>
-                <span class="cm-cart-amount hide-for-medium" id="cm-cart-contents-total"><?php echo wp_kses_post($cart_total); ?></span>
+                <?php echo $cart_badge['#cm-cart-contents-total']; ?>
             </a>
 
             <!-- Botão Hambúrguer Mobile -->
@@ -301,8 +300,8 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
                 <li class="cm-mobile-nav-item">
                     <a href="<?php echo esc_url($cart_url); ?>" class="cm-mobile-nav-link">
                         <span class="cm-mobile-link-icon"><i class="ri-shopping-cart-line"></i></span>
-                        <span class="cm-mobile-link-text">Meu Carrinho (<?php echo esc_html($cart_count); ?>)</span>
-                        <span class="cm-mobile-cart-val"><?php echo wp_kses_post($cart_total); ?></span>
+                        <span class="cm-mobile-link-text">Meu Carrinho (<?php echo $cart_badge['#cm-mobile-cart-count']; ?>)</span>
+                        <?php echo $cart_badge['.cm-mobile-cart-val']; ?>
                     </a>
                 </li>
             </ul>

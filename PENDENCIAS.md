@@ -101,16 +101,16 @@ de componentes estruturais do tema pai Flatsome.
 ### Inventário de Dependência
 
 1. **Camada Autônoma / Proprietária (~95% - Independente do Flatsome):**
-   - **Player de Áudio & Playlist Drawer:** 100% desacoplado em `assets/css/player.css` e `assets/js/custom-script.js` (áudio nativo).
+   - **Player de Áudio & Playlist Drawer:** 100% desacoplado em `assets/css/player.css` e `assets/js/player.js` (áudio nativo).
    - **Grid & Card de Produto (MIDI):** totalmente customizado em `card-midi.php` e `style.css` (layout Dark Moderno, preview demo, capa em grid side-by-side, badges e botões de ação), com sobrescritas próprias do WooCommerce: `woocommerce/archive-product.php`, `woocommerce/content-product.php`, `woocommerce/loop/*` e `woocommerce/single-product/related.php`.
    - **Página de Produto Único (`single-product.php`):** 100% desacoplada e autônoma em `woocommerce/single-product.php` (sem shortcodes UX Builder, com player demo integrado, badges, cards de compra e relacionados em `card-midi.php`).
    - **Minha Conta (`woocommerce/myaccount/*`):** 100% desacoplada e sobrescrita no child (`header.php`, `navigation.php`, `dashboard.php`, `form-login.php`, `my-account.php`) com suporte nativo a temas Claro/Escuro, cards modernos e acesso rápido a ferramentas administrativas.
    - **Camada de Dados & Queries:** classe `CentralMidi_DB` com queries SQL nativas e otimizadas sem hooks do Flatsome.
    - **Listagens e Arquivos:** `catalogo-midis.php` (catálogo completo da loja em `/midis/`), `search.php` e taxonomias (`taxonomy-product_cat.php`, `taxonomy-genero_musical.php`, `taxonomy-mes_de_lancamento.php`) com grid próprio, banners dark dinâmicos e controle de fila de reprodução.
    - **Catálogo A-Z e Navegação de Artistas:** 100% no plugin (`class-centralmidi-artistas.php`), com navegação A-Z em AJAX instantâneo, busca em tempo real, SSR e aviso #RLM.
-   - **Gerenciador de Carrinho AJAX:** `assets/js/cart-manager.js`.
+   - **Gerenciador de Carrinho AJAX:** `assets/js/carrinho.js`.
    - **Cabeçalho (casca + conteúdo):** `header.php` próprio do child (sem funções nem hooks do Flatsome) envolvendo `template-parts/header/header-wrapper.php`: topbar (WhatsApp, redes sociais, newsletter nativa), header principal (logo, links com ícones, busca com dropdown/AJAX, conta, carrinho e theme switcher) e **menu mobile em tela cheia** (`cm-mobile-fullscreen`) com busca, accordion e sub-links — off-canvas do Flatsome desativado.
-   - **Rodapé Global:** 100% desacoplado em `footer.php` próprio no child, back-to-top com ícone Remix e handler nativo em `custom-script.js`.
+   - **Rodapé Global:** 100% desacoplado em `footer.php` próprio no child, back-to-top com ícone Remix e handler nativo em `interface.js`.
    - **Home (conteúdo):** as 4 seções abaixo de `get_featured` (Bem-vindos, Sobre os serviços, Nossa equipe, Leis de Copyright) são estáticas `cm-home-*` e tokenizadas.
    - **Carrinho e Checkout:** templates `cart/cart.php`, `checkout/thankyou.php`, `checkout/layouts/checkout-focused.php` e `order/order-details-item.php` totalmente estilizados com tokens nos temas claro e escuro.
 

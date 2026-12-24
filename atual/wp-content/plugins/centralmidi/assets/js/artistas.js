@@ -5,7 +5,7 @@
 (function($) {
     'use strict';
 
-    $(document).ready(function() {
+    function iniciar() {
         var $wrapper = $('.cmidi-artistas-page-wrapper');
         if (!$wrapper.length) return;
 
@@ -123,7 +123,9 @@
         });
 
         // Suporte a Voltar/Avançar do Navegador (History API)
-        $(window).on('popstate', function(e) {
+        $(window).off('popstate.cmidiArtistas').on('popstate.cmidiArtistas', function() {
+            // O tema pode ter trocado o conteúdo sem recarregar (navegacao.js).
+            if (!document.contains($wrapper[0]) || window.location.pathname.indexOf('/artistas') !== 0) return;
             var path = window.location.pathname.replace(/^\/|\/$/g, '');
             var parts = path.split('/');
             var letter = 'A';
@@ -140,6 +142,9 @@
 
             loadArtistas({ letra: letter }, null);
         });
-    });
+    }
+
+    $(iniciar);
+    document.addEventListener('cmidi:pagina', iniciar);
 
 })(jQuery);

@@ -770,3 +770,23 @@ defeito, não uma parecida, e veja se a URL do arquivo mudou de versão.
 
 **Armadilha:** o servidor diferencia maiúsculas e o MariaDB não. Para saber se uma
 demo está em uso, comparar com `BINARY demo_audio`.
+
+## 3.10 JS do tema reescrito (2026-12-24)
+
+- `custom-script.js`, `cart-manager.js` e `howler.min.js` saíram. Em `assets/js/`, um
+  arquivo por assunto: `player`, `carrinho`, `busca`, `lista`, `interface`, `contato`
+  (só onde há formulário) e `painel` (só em `/ferramentas-admin/`). Só `carrinho.js` usa
+  jQuery, porque os eventos do WooCommerce (`added_to_cart`) não chegam ao
+  `addEventListener`.
+- Corrigido: botão "No carrinho" sem clique, contador do topo parado após a compra
+  (agora vem por `woocommerce_add_to_cart_fragments`), erro de JS no ESC, gaveta do
+  player que reabria só no segundo clique e nomes inseridos como HTML na busca e na fila.
+- A rolagem infinita lê a próxima página comum; o AJAX com nonce foi removido.
+- O cache da home nunca funcionou (gravava `_v21` e lia `_v24`) e foi retirado: a
+  montagem leva cerca de 80 ms e lançamento novo aparece na hora.
+- O PHP do painel saiu do `functions.php` para `inc/cmidi-painel.php`.
+- Música contínua: com a demo tocando, `navegacao.js` troca só o `<main>` e dispara
+  `cmidi:pagina`. Carrinho, checkout, conta e painel sempre recarregam.
+
+**Armadilha:** JS que depende do conteúdo do `<main>` precisa se religar em
+`cmidi:pagina` (ou ouvir no `document`); só o `DOMContentLoaded` não basta.

@@ -177,6 +177,7 @@ function cmidi_cf7_compat_shortcode($atts) {
 }
 
 function cmidi_render_contact_form() {
+    cmidi_enqueue_script('contato');
     ob_start();
     ?>
     <div class="cm-contact-form-container">

@@ -106,8 +106,8 @@ if ( $out_of_stock ) $classes[] = 'out-of-stock';
                 if($audio) {
                     $player_id = 'player-demo-' . $product->get_id();
                     echo '
-                    <div class="demonstracao">
-                        <span class="button-audio button-play" onclick="playAudio(\'' . esc_url($audio) . '\', \'' . $player_id . '\', this);">
+                    <div class="demonstracao" data-audio="' . esc_url($audio) . '" data-id="' . esc_attr($product->get_id()) . '" data-title="' . esc_attr(cmidi_clean_song_title($product->get_name())) . '">
+                        <span class="button-audio button-play cm-play-trigger">
                             <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
                                 <polygon points="6,4 14,10 6,16"/>
                             </svg>

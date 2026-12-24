@@ -1886,16 +1886,13 @@ html body.woocommerce-cart .cart-collaterals .wc-proceed-to-checkout a.checkout-
 /* =============================================
    OTIMIZAÇÃO CARRINHO (VANILLA JS)
    ============================================= */
-.add_to_cart_button.adding {
-    opacity: 0.5 !important;
-    transition: opacity 0.1s ease !important;
-}
 .woocommerce-cart-form .product-remove a.remove:active + tr.cart_item,
 .woocommerce-cart-form tr.cart_item.opacity-removing {
     opacity: 0.3 !important;
     transition: opacity 0.15s ease !important;
 }
 .add_to_cart_button.loading {
+    pointer-events: none;
     opacity: 0.6 !important;
     cursor: wait !important;
 }
@@ -3854,7 +3851,7 @@ html body .cm-musica .cm-musica-comprar:hover {
 }
 
 html body .cm-musica .cm-musica-comprar.in-cart-button {
-  background: transparent;
+  background: transparent !important; /* vence o azul do .in-cart-button geral */
   color: var(--cm-acao);
 }
 

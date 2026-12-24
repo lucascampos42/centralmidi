@@ -953,3 +953,17 @@ body:has(#cm-global-player:not(.hidden)) #top-link.back-to-top
         font-size: 1.05rem !important;
     }
 }
+
+/* Aviso de carregamento ao trocar de página com a música tocando */
+.cm-navegando::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100000;
+    height: 3px;
+    background: var(--cm-accent-primary, #00d284);
+    transform-origin: left;
+    animation: cm-navegando 4s cubic-bezier(.1, .7, .3, 1) forwards;
+}
+@keyframes cm-navegando { from { transform: scaleX(0); } to { transform: scaleX(.95); } }
+#main:focus { outline: none; }

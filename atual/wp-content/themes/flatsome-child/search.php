@@ -109,23 +109,4 @@ $paged = max(1, get_query_var('paged'));
     </div>
 </div>
 
-<script>
-// Integração instantânea com o player Howler existente
-document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.cm-play-trigger').forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var card = this.closest('.cm-track-card');
-            if (!card) return;
-            var audioUrl = card.getAttribute('data-audio');
-            var productId = card.getAttribute('data-id');
-            if (audioUrl && typeof playAudio === 'function') {
-                playAudio(audioUrl, null, this);
-            }
-        });
-    });
-});
-</script>
-
 <?php get_footer(); ?>
