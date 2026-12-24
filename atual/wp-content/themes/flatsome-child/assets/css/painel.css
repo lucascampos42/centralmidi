@@ -152,6 +152,27 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 .orfaos-table td:nth-child(8) { min-width: 78px; }
 .orfaos-table td:last-child { white-space: nowrap; }
 
+/* Lançamentos */
+.lancamentos > .secoes { flex: none; flex-wrap: nowrap; padding-bottom: 6px; overflow-x: auto; scrollbar-width: thin; }
+.lancamentos .secoes button { flex: none; }
+.zona-envio { flex: none; position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; min-height: 104px; margin: 0; padding: 20px; border: 2px dashed var(--cm-border-color); border-radius: 14px; color: var(--cm-text-muted); font-size: 15px; font-weight: 400; cursor: pointer; transition: border-color .15s, background .15s; }
+.zona-envio b { color: var(--cm-text-primary); }
+.zona-envio > i { color: var(--cm-accent-primary); font-size: 30px; line-height: 1; }
+.zona-envio.is-disabled { opacity: 1; }
+.zona-envio:hover, .zona-envio:focus-within, .lancamentos.arrastando .zona-envio { border-color: var(--cm-accent-primary); background: var(--cm-accent-primary-subtle); }
+.admin-tools-page .zona-envio input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.falhas { flex: none; max-height: 180px; padding: 14px 16px; overflow: auto; border: 1px solid var(--cm-accent-danger); border-radius: 12px; }
+.falhas > div { display: flex; align-items: center; justify-content: space-between; color: var(--cm-accent-danger); }
+.lancamentos .tabela .orfaos-table td { padding-block: 8px; }
+.admin-tools-page .repetida { display: block; color: var(--cor-m); font-size: 12px; text-decoration: underline; }
+.admin-tools-page .novo-artista { display: block; min-height: 24px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--cm-accent-primary); font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.3; text-align: left; text-transform: none; cursor: pointer; }
+
+.admin-tools-page .situacao { display: inline-flex; align-items: center; gap: 6px; height: 32px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--cm-border-color); border-radius: 8px; background: none; color: var(--cor-m); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1; text-transform: none; white-space: nowrap; cursor: pointer; }
+.admin-tools-page .situacao:hover { background: var(--cm-bg-card-hover); }
+.admin-tools-page .situacao.pronta { border-color: transparent; background: var(--cm-accent-primary); color: var(--no-verde); }
+.admin-tools-page .situacao:disabled { opacity: .5; cursor: default; }
+.por { display: block; margin-top: 3px; color: var(--cm-text-faint); font-size: 12px; }
+
 /* Fotos */
 .fotos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 18px; }
 .foto-card { display: flex; flex-direction: column; gap: 10px; }

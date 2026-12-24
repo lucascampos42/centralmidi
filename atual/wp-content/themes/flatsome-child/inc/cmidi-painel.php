@@ -800,6 +800,7 @@ function cm_admin_excluir_demo_ajax() {
     if (is_wp_error($res)) {
         wp_send_json_error($res->get_error_message());
     }
+    delete_option(cmidi_lanc_chave((string) wp_unslash($_POST['path'])));
     wp_send_json_success();
 }
 
@@ -810,7 +811,7 @@ function cm_admin_create_product_from_orphan_ajax() {
         wp_send_json_error('Acesso não autorizado');
     }
 
-    $path       = isset($_POST['path']) ? sanitize_text_field($_POST['path']) : '';
+    $path       = isset($_POST['path']) ? (string) wp_unslash($_POST['path']) : '';
     $title      = isset($_POST['title']) ? sanitize_text_field($_POST['title']) : '';
     $artist_id  = isset($_POST['artist_id']) ? (int)$_POST['artist_id'] : 0;
     $genre_id   = isset($_POST['genre_id']) ? (int)$_POST['genre_id'] : 0;
@@ -821,6 +822,14 @@ function cm_admin_create_product_from_orphan_ajax() {
 
     if (empty($path) || empty($title) || empty($artist_id)) {
         wp_send_json_error('Caminho do arquivo, título da música e Artista são obrigatórios.');
+    }
+
+    // Evita produto repetido (clique duplo, painel aberto em duas abas): um por vez; a trava cai no fim do pedido.
+    global $wpdb;
+    $wpdb->get_var("SELECT GET_LOCK('cmidi_lancar', 15)");
+    $path = CentralMidi_DB::demo_livre($path);
+    if (is_wp_error($path)) {
+        wp_send_json_error($path->get_error_message());
     }
 
     // Obtém o nome do artista pelo termo product_cat
@@ -905,8 +914,6 @@ function cm_admin_create_product_from_orphan_ajax() {
     }
 
     // 4. Insere na tabela proprietária wp_centralmidi_midis
-    global $wpdb;
-
     // Obtém artista_id da tabela wp_centralmidi_artistas
     $row_artista = $wpdb->get_row($wpdb->prepare(
         "SELECT id FROM wp_centralmidi_artistas WHERE nome = %s LIMIT 1",
@@ -951,6 +958,7 @@ function cm_admin_create_product_from_orphan_ajax() {
         array('%d', '%d', '%d', '%d', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s')
     );
 
+    delete_option(cmidi_lanc_chave($path));
     wp_send_json_success(array(
         'product_id' => $product_id,
         'edit_url'   => admin_url('post.php?post=' . $product_id . '&action=edit'),
@@ -1040,4 +1048,282 @@ function cm_admin_upload_missing_demo_ajax() {
         'path'        => $rel_demo_audio,
         'product_id'  => $product_id
     ));
+}
+
+/* ---------- Lançamentos: demos do mês, em /demos/MMAAAA/ ---------- */
+
+function cmidi_painel_verificar() {
+    check_ajax_referer('pa_admin_nonce', '_wpnonce');
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Acesso não autorizado');
+    }
+}
+
+// O que já foi ajustado em cada demo pendente: uma opção por arquivo, para dois computadores
+// trabalharem no mesmo mês sem um apagar o do outro. Sai quando a música é publicada ou excluída.
+function cmidi_lanc_chave($path) {
+    return 'cmidi_lanc_' . md5($path);
+}
+
+/** Pasta MMAAAA pedida pelo painel, ou encerra com erro. */
+function cmidi_painel_pasta_mes() {
+    $pasta = isset($_POST['pasta']) && is_string($_POST['pasta']) ? $_POST['pasta'] : '';
+    if (!preg_match('/^(0[1-9]|1[0-2])(20\d{2})$/', $pasta) || (int) substr($pasta, 2) > (int) wp_date('Y') + 2) {
+        wp_send_json_error('Mês inválido.');
+    }
+    return $pasta;
+}
+
+add_action('wp_ajax_cm_admin_lancamentos', 'cm_admin_lancamentos_ajax');
+function cm_admin_lancamentos_ajax() {
+    global $wpdb;
+    cmidi_painel_verificar();
+    $pedida = empty($_POST['pasta']) ? '' : cmidi_painel_pasta_mes();
+    $base   = rtrim(ABSPATH, '/') . '/demos/';
+    $usos   = CentralMidi_DB::demos_em_uso();
+
+    $termos = array();
+    foreach (get_terms(array('taxonomy' => 'mes_de_lancamento', 'hide_empty' => false)) as $term) {
+        list($mes, $ano) = cmidi_mes_ano_do_termo($term);
+        $termos[sprintf('%02d%04d', $mes, $ano)] = $term;
+    }
+
+    $soltas = array();
+    foreach (glob($base . '[0-9][0-9][0-9][0-9][0-9][0-9]', GLOB_ONLYDIR) ?: array() as $dir) {
+        $pasta          = basename($dir);
+        $soltas[$pasta] = array();
+        foreach (scandir($dir) as $arquivo) {
+            if (preg_match('/\.mp3$/i', $arquivo) && !isset($usos["/demos/{$pasta}/{$arquivo}"])) {
+                $soltas[$pasta][] = $arquivo;
+            }
+        }
+    }
+
+    // As pastas que existem, o mês atual e o seguinte ao último.
+    $ordem = function ($p) { return substr($p, 2) . substr($p, 0, 2); };
+    $pastas = array_map('strval', array_keys($soltas));
+    $pastas[] = wp_date('mY');
+    usort($pastas, function ($a, $b) use ($ordem) { return strcmp($ordem($b), $ordem($a)); });
+    array_unshift($pastas, wp_date('mY', strtotime(substr($pastas[0], 2) . '-' . substr($pastas[0], 0, 2) . '-15 +1 month')));
+
+    $siglas = array('JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ');
+    $meses  = array();
+    foreach (array_unique($pastas) as $pasta) {
+        $meses[] = array(
+            'pasta'     => $pasta,
+            'nome'      => $siglas[(int) substr($pasta, 0, 2) - 1] . ' ' . substr($pasta, 2),
+            'nova'      => !isset($soltas[$pasta]),
+            'pendentes' => count($soltas[$pasta] ?? array()),
+            'lancadas'  => isset($termos[$pasta]) ? (int) $termos[$pasta]->count : 0,
+            'termo'     => isset($termos[$pasta]) ? (int) $termos[$pasta]->term_id : 0,
+        );
+    }
+
+    if ($pedida === '') {
+        foreach ($meses as $mes) {
+            if (!$mes['nova']) {
+                $pedida = $mes['pasta'];
+                break;
+            }
+        }
+    }
+
+    // O mesmo nome de arquivo já lançado em outra pasta: provável repetida.
+    $repetidas = array();
+    $arquivos  = $soltas[$pedida] ?? array();
+    if ($arquivos) {
+        $nomes = array();
+        foreach ($usos as $path => $id) {
+            $nomes[CentralMidi_DB::normalize_filename(basename($path))] = $id;
+        }
+        foreach ($arquivos as $arquivo) {
+            $repetidas[$arquivo] = $nomes[CentralMidi_DB::normalize_filename($arquivo)] ?? 0;
+        }
+    }
+
+    $salvos = array();
+    foreach ($wpdb->get_results("SELECT option_name n, option_value v FROM {$wpdb->options} WHERE option_name LIKE 'cmidi\\_lanc\\_%'") as $r) {
+        $salvos[$r->n] = maybe_unserialize($r->v);
+    }
+
+    $itens = array();
+    foreach ($arquivos as $arquivo) {
+        $d    = CentralMidi_DB::deduzir_demo($arquivo);
+        $term = $d['artista'] === '' ? null : get_term_by('name', $d['artista'], 'product_cat');
+        $path = "/demos/{$pedida}/{$arquivo}";
+        $salvo = $salvos[cmidi_lanc_chave($path)] ?? array();
+        if (isset($salvo['artist_id'])) {
+            $term = $salvo['artist_id'] ? get_term($salvo['artist_id'], 'product_cat') : null;
+            $term = is_wp_error($term) ? null : $term;
+        }
+        $itens[] = array(
+            'path'           => $path,
+            'filename'       => $arquivo,
+            'url'            => home_url("/demos/{$pedida}/" . rawurlencode($arquivo)),
+            'deduced_artist' => $d['artista'],
+            'deduced_title'  => $salvo['deduced_title'] ?? $d['musica'],
+            'rlm'            => $salvo['rlm'] ?? $d['classificacao'],
+            'genre_id'       => $salvo['genre_id'] ?? '',
+            'price'          => $salvo['price'] ?? '20.00',
+            'pronta'         => $term && !empty($salvo['pronta']),
+            'por'            => $salvo['por'] ?? '',
+            'artist_id'      => $term ? (int) $term->term_id : '',
+            'artist_busca'   => $term ? html_entity_decode($term->name, ENT_QUOTES, 'UTF-8') : '',
+            'repetida'       => $repetidas[$arquivo] ? array(
+                'id'     => $repetidas[$arquivo],
+                'titulo' => html_entity_decode(get_the_title($repetidas[$arquivo]), ENT_QUOTES, 'UTF-8'),
+            ) : null,
+        );
+    }
+
+    wp_send_json_success(array('pasta' => $pedida, 'meses' => $meses, 'itens' => $itens));
+}
+
+add_action('wp_ajax_cm_admin_enviar_lancamento', 'cm_admin_enviar_lancamento_ajax');
+function cm_admin_enviar_lancamento_ajax() {
+    cmidi_painel_verificar();
+    $pasta   = cmidi_painel_pasta_mes();
+    $arquivo = $_FILES['demo'] ?? null;
+    if (!$arquivo || !is_string($arquivo['tmp_name']) || $arquivo['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($arquivo['tmp_name'])) {
+        wp_send_json_error('O arquivo não chegou inteiro. Envie de novo.');
+    }
+    if (!preg_match('/\.mp3$/i', $arquivo['name'])) {
+        wp_send_json_error('Só MP3. A pasta de demos é pública: o MIDI ficaria de graça.');
+    }
+    $inicio = (string) file_get_contents($arquivo['tmp_name'], false, null, 0, 3);
+    $eh_mp3 = strncmp($inicio, 'ID3', 3) === 0 || (strlen($inicio) > 1 && $inicio[0] === "\xFF" && (ord($inicio[1]) & 0xE0) === 0xE0);
+    if (!$eh_mp3 || $arquivo['size'] > 50 * MB_IN_BYTES) {
+        wp_send_json_error($eh_mp3 ? 'Arquivo maior que 50 MB.' : 'O conteúdo não é um MP3.');
+    }
+
+    $nome = CentralMidi_DB::nome_demo(wp_unslash($arquivo['name']));
+    if ($nome === '') {
+        wp_send_json_error('Nome de arquivo inválido.');
+    }
+    $dir = rtrim(ABSPATH, '/') . '/demos/' . $pasta;
+    // Envios simultâneos: outro pode ter criado a pasta neste instante.
+    if (!wp_mkdir_p($dir)) {
+        clearstatcache();
+    }
+    if (!is_dir($dir)) {
+        wp_send_json_error('Não foi possível criar a pasta do mês.');
+    }
+    $destino = $dir . '/' . $nome;
+    if (file_exists($destino)) {
+        if (md5_file($destino) === md5_file($arquivo['tmp_name'])) {
+            wp_send_json_success(array('nome' => $nome, 'ja_estava' => true));
+        }
+        wp_send_json_error('Já existe outro arquivo com esse nome neste mês. Nada foi substituído.');
+    }
+    if (!@move_uploaded_file($arquivo['tmp_name'], $destino)) {
+        wp_send_json_error('Não foi possível gravar o arquivo.');
+    }
+    @chmod($destino, 0644);
+    wp_send_json_success(array('nome' => $nome, 'ja_estava' => false));
+}
+
+add_action('wp_ajax_cm_admin_criar_artista', 'cm_admin_criar_artista_ajax');
+function cm_admin_criar_artista_ajax() {
+    cmidi_painel_verificar();
+    $nome = isset($_POST['nome']) ? sanitize_text_field(wp_unslash($_POST['nome'])) : '';
+    $nome = trim(preg_replace('/\s+/', ' ', mb_strtoupper(remove_accents($nome))));
+    if (mb_strlen($nome) < 2 || mb_strlen($nome) > 150 || strpos($nome, '/') !== false) {
+        wp_send_json_error('Nome de artista inválido.');
+    }
+
+    $term = get_term_by('name', $nome, 'product_cat');
+    if (!$term) {
+        $letra = preg_match('/^[A-Z]/', $nome) ? strtolower($nome[0]) : '0-9';
+        $pai   = get_terms(array('taxonomy' => 'product_cat', 'slug' => $letra, 'parent' => 0, 'hide_empty' => false));
+        $novo  = wp_insert_term(wp_slash($nome), 'product_cat', array('parent' => !is_wp_error($pai) && $pai ? $pai[0]->term_id : 0));
+        if (is_wp_error($novo)) {
+            wp_send_json_error($novo->get_error_message());
+        }
+        $term = get_term($novo['term_id'], 'product_cat');
+    }
+    CentralMidi_DB::add_artista($term->name);
+    wp_send_json_success(array('id' => (int) $term->term_id, 'name' => html_entity_decode($term->name, ENT_QUOTES, 'UTF-8')));
+}
+
+/** Salva só os campos que mudaram em uma demo pendente. */
+add_action('wp_ajax_cm_admin_salvar_lancamento', 'cm_admin_salvar_lancamento_ajax');
+function cm_admin_salvar_lancamento_ajax() {
+    global $wpdb;
+    cmidi_painel_verificar();
+    $path = CentralMidi_DB::demo_livre(isset($_POST['path']) ? (string) wp_unslash($_POST['path']) : '');
+    if (is_wp_error($path)) {
+        wp_send_json_error($path->get_error_message());
+    }
+
+    $novos = array();
+    if (isset($_POST['artist_id'])) {
+        $novos['artist_id'] = (int) $_POST['artist_id'];
+        if ($novos['artist_id'] && !term_exists($novos['artist_id'], 'product_cat')) {
+            wp_send_json_error('Artista não encontrado.');
+        }
+    }
+    if (isset($_POST['deduced_title'])) {
+        $novos['deduced_title'] = mb_substr(sanitize_text_field(wp_unslash($_POST['deduced_title'])), 0, 180);
+    }
+    if (isset($_POST['genre_id'])) {
+        $novos['genre_id'] = (int) $_POST['genre_id'] ?: '';
+        if ($novos['genre_id'] && !term_exists($novos['genre_id'], 'genero_musical')) {
+            wp_send_json_error('Gênero não encontrado.');
+        }
+    }
+    if (isset($_POST['rlm'])) {
+        $novos['rlm'] = cmidi_sanitize_classificacao($_POST['rlm']);
+    }
+    if (isset($_POST['price'])) {
+        if (!is_numeric($_POST['price']) || $_POST['price'] < 0) {
+            wp_send_json_error('Preço inválido.');
+        }
+        $novos['price'] = number_format((float) $_POST['price'], 2, '.', '');
+    }
+    if (isset($_POST['pronta'])) {
+        $novos['pronta'] = $_POST['pronta'] === '1';
+    }
+
+    $chave = cmidi_lanc_chave($path);
+    $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 10)', $chave));
+    wp_cache_delete($chave, 'options');
+    wp_cache_delete('notoptions', 'options');
+    $d     = CentralMidi_DB::deduzir_demo(basename($path));
+    $term  = $d['artista'] === '' ? null : get_term_by('name', $d['artista'], 'product_cat');
+    $base  = array('artist_id' => $term ? (int) $term->term_id : 0, 'deduced_title' => $d['musica'], 'genre_id' => '', 'rlm' => $d['classificacao'], 'price' => '20.00');
+    $dados = array_merge($base, (array) get_option($chave, array()), $novos, array('por' => wp_get_current_user()->display_name));
+    if ((isset($novos['artist_id']) && !$novos['artist_id']) || (isset($novos['deduced_title']) && $novos['deduced_title'] === '')) {
+        $dados['pronta'] = false;
+    }
+    if (!empty($novos['pronta']) && (empty($dados['artist_id']) || $dados['deduced_title'] === '')) {
+        wp_send_json_error('Escolha o artista e a música antes de marcar como pronta.');
+    }
+    update_option($chave, $dados, false);
+    wp_send_json_success(array('pronta' => !empty($dados['pronta']), 'por' => $dados['por']));
+}
+
+/** Coloca na loja uma demo marcada como pronta, com o que está salvo no servidor. */
+add_action('wp_ajax_cm_admin_publicar_lancamento', 'cm_admin_publicar_lancamento_ajax');
+function cm_admin_publicar_lancamento_ajax() {
+    cmidi_painel_verificar();
+    $path  = isset($_POST['path']) ? (string) wp_unslash($_POST['path']) : '';
+    $dados = get_option(cmidi_lanc_chave($path));
+    if (!$dados || empty($dados['pronta']) || !preg_match('#^/demos/(\d{2})(\d{4})/[^/]+$#', $path, $m)) {
+        wp_send_json_error('Esta música não está mais marcada como pronta.');
+    }
+    // Padrão da loja: "Música#RLM V.2 [pro]".
+    $titulo = $dados['deduced_title'];
+    if (!empty($dados['rlm'])) {
+        $titulo = preg_replace('/(?=(?: v[ .-]*\d+)?(?: ?\[[^\]}]*[\]}])*$)/i', '#' . $dados['rlm'], $titulo, 1);
+    }
+    $_POST = array_merge($_POST, wp_slash(array(
+        'title'     => $titulo,
+        'artist_id' => $dados['artist_id'],
+        'genre_id'  => (int) ($dados['genre_id'] ?? 0),
+        'mes_id'    => (int) $m[1] . ':' . $m[2],
+        'rlm'       => $dados['rlm'] ?? '',
+        'price'     => $dados['price'] ?? '20.00',
+        'publicado' => 1,
+    )));
+    cm_admin_create_product_from_orphan_ajax();
 }

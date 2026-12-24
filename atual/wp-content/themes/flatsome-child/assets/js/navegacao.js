@@ -155,6 +155,8 @@
     if (chave(location) === atual) return;
     // A página de artistas cuida do próprio histórico das letras.
     if (location.pathname.startsWith('/artistas') && document.querySelector('.cmidi-artistas-page-wrapper')) return;
+    // O painel também.
+    if (document.querySelector('.admin-tools-page')) return;
     navegar(new URL(location), evento.state?.rolagem ?? 0);
   });
 

@@ -836,3 +836,12 @@ demo está em uso, comparar com `BINARY demo_audio`.
   descrições: o texto das músicas é um código antigo ("77018") e não serve de descrição.
   Carrinho, finalização, conta, favoritos e ferramentas têm noindex no campo do SEOPress.
   O `robots.txt` é um arquivo na raiz do servidor, fora do git, e o Cloudflare o guarda por 4 h.
+- **Lançamentos no painel (2026-12-24):** aba que recebe os MP3 arrastados, grava em
+  `demos/MMAAAA/` (cria a pasta) e lista os que nenhum produto usa, para ajustar um a um.
+  Só MP3: a pasta é pública e um MIDI ali ficaria de graça. Excluir manda para `backup-demos/`.
+  Criar produto passa por `demo_livre()` e por uma trava (`GET_LOCK`): clique duplo criava dois.
+  Cada ajuste fica numa opção `cmidi_lanc_<md5 do caminho>` (uma por arquivo, só os campos mudados),
+  para dois computadores prepararem o mês juntos; a tela se atualiza a cada 15 s. Só o que está
+  "Pronta" vai à loja, no botão de publicar o mês. O que já está na loja aparece na mesma aba.
+- **Endereço do painel (2026-12-24):** guia, mês, filtros e página ficam na URL (`rota` em `painel.js`).
+  O `popstate` de `navegacao.js` ignora o painel; sem isso cada "voltar" recarregava a página.

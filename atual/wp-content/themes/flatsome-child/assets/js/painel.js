@@ -105,9 +105,48 @@ new Vue({
     totalProducts: 0,
     isLoading: false,
     isExporting: false,
-    isCheckingDupes: false
+    isCheckingDupes: false,
+    lanc: { meses: [], pasta: '', itens: [], falhas: [], carregando: false, enviando: false, arrastando: false, feitos: 0, total: 0, filtro: '', publicando: false, aviso: '' }
   },
   computed: {
+    mesAberto() {
+      return this.lanc.meses.find(m => m.pasta === this.lanc.pasta);
+    },
+    prontas() {
+      return this.lanc.itens.filter(o => o.pronta);
+    },
+    itensDoMes() {
+      const { filtro, itens } = this.lanc;
+      return /^(pendentes|prontas)$/.test(filtro) ? itens.filter(o => o.pronta === (filtro === 'prontas')) : itens;
+    },
+    telaLoja() {
+      return this.activeTab === 'lancamentos' && this.lanc.filtro === 'loja';
+    },
+    // Qual lista a tabela de produtos mostra agora ('' = nenhuma).
+    listaProdutos() {
+      if (this.telaLoja) return this.mesAberto ? 'mes ' + this.mesAberto.termo : '';
+      return this.activeTab === 'produtos' ? 'todos' : '';
+    },
+    // A tela atual em forma de endereço: atualizar, voltar e abrir em outro PC caem no mesmo lugar.
+    rota() {
+      const r = new URLSearchParams({ tela: this.activeTab });
+      if (this.activeTab === 'lancamentos') {
+        if (this.lanc.pasta) r.set('mes', this.lanc.pasta);
+        if (this.lanc.filtro) r.set('ver', this.lanc.filtro);
+      } else if (this.activeTab === 'demos') {
+        r.set('ver', this.demoSecao);
+      } else if (this.activeTab === 'fotos') {
+        if (this.fotosBusca) r.set('busca', this.fotosBusca);
+      } else {
+        Object.keys(this.filters).forEach(k => { if (this.filters[k] && this.filters[k] !== 'all') r.set(k, this.filters[k]); });
+        if (this.filters.filtro_artista) r.set('artista', this.filtroArtista.artista_busca);
+      }
+      if (this.listaProdutos) {
+        if (this.currentPage > 1) r.set('pagina', this.currentPage);
+        if (Number(this.limit) !== 20) r.set('limite', this.limit);
+      }
+      return r.toString();
+    },
     selectedPairs() {
       return this.demoAudit && this.demoAudit.pairs ? this.demoAudit.pairs.filter(p => p.selected) : [];
     },
@@ -196,16 +235,44 @@ new Vue({
   watch: {
     activeTab(aba) {
       if (aba === 'demos' && !this.demoAudit && !this.isAuditingDemos) this.runDemoAudit();
+      if (aba === 'lancamentos' && !this.lanc.carregando && !this.lanc.enviando) this.abrirMes(this.lanc.pasta);
     },
     filters: {
-      handler() { this.debouncedLoad(); },
+      handler() { if (JSON.stringify(this.filters) !== this.filtrosCarregados) this.debouncedLoad(); },
       deep: true
+    },
+    listaProdutos(lista) {
+      if (!lista) return;
+      this.products = [];
+      this.loadProducts(this.paginaRota || (lista === 'todos' && this.paginaProdutos) || 1);
+      this.paginaRota = 0;
+    },
+    rota(nova) {
+      const a = new URLSearchParams(location.search);
+      const b = new URLSearchParams(nova);
+      if (a.toString() === nova) return;
+      // Mudou de tela, mês, lista ou página: entra no "voltar". Digitar um filtro só atualiza o endereço.
+      const outroMes = a.get('mes') !== b.get('mes');
+      const navegou = (a.get('tela') || 'produtos') !== b.get('tela') || (a.get('mes') && outroMes)
+        || (a.get('ver') && !outroMes && a.get('ver') !== b.get('ver')) || (a.get('pagina') || '1') !== (b.get('pagina') || '1');
+      history[navegou ? 'pushState' : 'replaceState'](null, '', '?' + nova);
     }
   },
   created() {
     this.debouncedLoad = this.debounce(() => this.loadProducts(1), 300);
     this.debouncedFotos = this.debounce(() => this.buscarFotosArtistas(), 300);
+    this.aplicarRota();
+    addEventListener('popstate', () => {
+      if (this.lanc.enviando || this.lanc.publicando) history.pushState(null, '', '?' + this.rota);
+      else this.aplicarRota();
+    });
     this.init();
+    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando) e.preventDefault(); });
+    // Mostra o que foi feito em outro computador.
+    setInterval(() => {
+      const l = this.lanc;
+      if (this.activeTab === 'lancamentos' && !document.hidden && l.pasta && !l.carregando && !l.enviando && !l.publicando) this.abrirMes(l.pasta, true);
+    }, 15000);
   },
   methods: {
     async init() {
@@ -215,7 +282,41 @@ new Vue({
         this.loadTaxonomy('tipo'),
         this.loadStats()
       ]);
-      this.loadProducts(1);
+      if (this.activeTab === 'produtos') {
+        this.loadProducts(this.paginaRota || 1);
+        this.paginaRota = 0;
+      }
+    },
+    aplicarRota() {
+      const r = new URLSearchParams(location.search);
+      const tela = ['lancamentos', 'demos', 'fotos'].includes(r.get('tela')) ? r.get('tela') : 'produtos';
+      const ver = r.get('ver') || '';
+      const listaAntes = this.listaProdutos;
+      const outraTela = this.activeTab !== tela;
+      this.paginaRota = Math.max(1, parseInt(r.get('pagina'), 10) || 1);
+      this.limit = [10, 50, 100].includes(Number(r.get('limite'))) ? Number(r.get('limite')) : 20;
+      this.activeTab = tela;
+      if (tela === 'lancamentos') {
+        const mes = /^\d{6}$/.test(r.get('mes')) ? r.get('mes') : '';
+        if (!outraTela && mes !== this.lanc.pasta) this.abrirMes(mes); // vindo de outra tela, o watch abre
+        this.lanc.pasta = mes;
+        this.lanc.filtro = ['todas', 'pendentes', 'prontas', 'loja'].includes(ver) ? ver : '';
+      } else if (tela === 'demos') {
+        if (['pairs', 'orphans', 'fixable', 'missing'].includes(ver)) this.demoSecao = ver;
+      } else if (tela === 'fotos') {
+        this.fotosBusca = r.get('busca') || '';
+        this.debouncedFotos();
+      } else {
+        Object.keys(this.filters).forEach(k => { this.filters[k] = r.get(k) || (k === 'filtro_demo' ? 'all' : ''); });
+        this.filtroArtista.artista_busca = r.get('artista') || '';
+        this.filtrosCarregados = JSON.stringify(this.filters);
+      }
+      // Mesma lista com outra página ou filtro: o watch não percebe.
+      if (this.pronto && this.listaProdutos && this.listaProdutos === listaAntes) {
+        this.loadProducts(this.paginaRota);
+        this.paginaRota = 0;
+      }
+      this.pronto = true;
     },
     async callApi(action, extra = {}) {
       const formData = new FormData();
@@ -223,6 +324,7 @@ new Vue({
       formData.append('_wpnonce', nonce);
       Object.keys(extra).forEach(k => formData.append(k, extra[k]));
       const response = await fetch(ajaxUrl, { method: 'POST', body: formData });
+      if (response.status === 400 || response.status === 403) throw new Error('Sua sessão expirou. Recarregue a página.');
       return response.json();
     },
     async loadStats() {
@@ -234,14 +336,25 @@ new Vue({
       if (data.success) this.taxonomies[tax] = data.data;
     },
     async loadProducts(page) {
-      this.isLoading = true;
+      const daLoja = this.telaLoja;
+      const pedido = this.pedidoProdutos = (this.pedidoProdutos || 0) + 1;
       this.currentPage = page;
+      if (daLoja && !this.mesAberto.termo) {
+        this.products = [];
+        return;
+      }
+      this.isLoading = true;
+      if (!daLoja) {
+        this.paginaProdutos = page;
+        this.filtrosCarregados = JSON.stringify(this.filters);
+      }
       const params = {
         page: this.currentPage,
         limit: this.limit,
-        ...this.filters
+        ...(daLoja ? { filtro_mes: this.mesAberto.termo, filtro_demo: 'all' } : this.filters)
       };
       const data = await this.callApi('pa_admin_list_products', params);
+      if (pedido !== this.pedidoProdutos) return; // já pediu outra lista
       if (data.success) {
         const d = data.data;
         this.products = d.results.map(p => ({
@@ -588,6 +701,177 @@ new Vue({
     },
     removerFotoArtista(artista) {
       if (confirm('Remover a foto de ' + artista.nome + '?')) this.salvarFotoArtista(artista, { remover: 1 });
+    },
+    /* ---------- Lançamentos do mês ---------- */
+
+    async abrirMes(pasta, silencioso = false) {
+      const lanc = this.lanc;
+      if (!silencioso) lanc.carregando = true;
+      if (pasta !== lanc.pasta) Object.assign(lanc, { itens: [], filtro: '' });
+      lanc.pasta = pasta;
+      const versao = this.versaoLanc;
+      try {
+        const res = await this.callApi('cm_admin_lancamentos', { pasta });
+        if (lanc.pasta !== pasta || (silencioso && versao !== this.versaoLanc)) return; // mudou enquanto carregava
+        if (!res || !res.success) throw new Error((res && res.data) || 'Erro ao carregar o mês');
+        const antes = new Map(lanc.itens.map(o => [o.path, o]));
+        const linha = document.activeElement.closest('[data-demo]');
+        lanc.itens = res.data.itens.map(novo => {
+          const o = antes.get(novo.path);
+          if (!o) return { ...novo, artist_opcoes: [], isCreating: false };
+          // A linha em que a pessoa está digitando não muda sozinha.
+          if (!linha || linha.dataset.demo !== o.path) Object.assign(o, novo);
+          return o;
+        });
+        lanc.meses = res.data.meses;
+        lanc.pasta = res.data.pasta;
+        // Mês já encerrado abre direto no que está na loja.
+        if (!lanc.filtro) lanc.filtro = !lanc.itens.length && this.mesAberto.lancadas ? 'loja' : 'todas';
+        lanc.aviso = '';
+      } catch (e) {
+        lanc.aviso = e instanceof TypeError || e instanceof SyntaxError ? 'Sem conexão com o servidor. Tentando de novo.' : e.message;
+      } finally {
+        if (!silencioso) lanc.carregando = false;
+      }
+    },
+    async salvarLanc(o, ...campos) {
+      const extra = { path: o.path };
+      campos.forEach(c => { extra[c] = c === 'pronta' ? Number(o.pronta) : o[c]; });
+      this.versaoLanc = (this.versaoLanc || 0) + 1;
+      try {
+        const res = await this.callApi('cm_admin_salvar_lancamento', extra);
+        if (!res || !res.success) throw new Error((res && res.data) || 'Não foi possível salvar');
+        o.pronta = res.data.pronta;
+        o.por = res.data.por;
+        return true;
+      } catch (e) {
+        this.showToast('Não salvou: ' + e.message, 'error');
+        return false;
+      } finally {
+        this.versaoLanc++;
+      }
+    },
+    escolherArtistaLanc(o, artista) {
+      this.escolherArtistaOrphan(o, artista);
+      return this.salvarLanc(o, 'artist_id');
+    },
+    limparArtistaLanc(o) {
+      this.limparArtistaOrphan(o);
+      this.salvarLanc(o, 'artist_id');
+    },
+    async marcarPronta(o) {
+      o.pronta = !o.pronta;
+      if (!(await this.salvarLanc(o, 'pronta'))) o.pronta = !o.pronta;
+    },
+    soltarLancamentos(event) {
+      this.lanc.arrastando = false;
+      this.enviarLancamentos([...event.dataTransfer.files]);
+    },
+    escolherLancamentos(event) {
+      const arquivos = [...event.target.files];
+      event.target.value = '';
+      this.enviarLancamentos(arquivos);
+    },
+    async enviarLancamentos(arquivos) {
+      const lanc = this.lanc;
+      if (!arquivos.length || lanc.enviando || !this.mesAberto) return;
+      const pasta = lanc.pasta;
+      lanc.falhas = arquivos.filter(a => !/\.mp3$/i.test(a.name)).map(a => ({ nome: a.name, motivo: 'Não é MP3.' }));
+      const fila = arquivos.filter(a => /\.mp3$/i.test(a.name));
+      const total = fila.length;
+      if (!total) return;
+      Object.assign(lanc, { enviando: true, feitos: 0, total, filtro: 'todas' });
+      let enviados = 0;
+      let jaEstavam = 0;
+      const enviar = async () => {
+        while (fila.length) {
+          const demo = fila.shift();
+          try {
+            const res = await this.callApi('cm_admin_enviar_lancamento', { pasta, demo });
+            if (!res || !res.success) throw new Error((res && res.data) || 'Erro ao enviar.');
+            if (res.data.ja_estava) jaEstavam++;
+            else enviados++;
+          } catch (e) {
+            lanc.falhas.push({ nome: demo.name, motivo: e instanceof TypeError || e instanceof SyntaxError ? 'Falha na conexão. Envie de novo.' : e.message });
+          }
+          lanc.feitos++;
+        }
+      };
+      await Promise.all([enviar(), enviar(), enviar()]);
+      lanc.enviando = false;
+      this.showToast(`${enviados} enviado(s)` + (jaEstavam ? `, ${jaEstavam} já estava(m) na pasta` : ''), lanc.falhas.length ? 'error' : 'success');
+      await this.abrirMes(pasta);
+    },
+    sugerirArtista(o) {
+      if (o.artist_id || o.artist_busca || !o.deduced_artist) return;
+      o.artist_busca = o.deduced_artist;
+      this.buscarArtistaOrphan(o);
+    },
+    async criarArtista(o) {
+      const nome = (o.artist_busca || o.deduced_artist).toUpperCase();
+      o.isCreating = true;
+      try {
+        const busca = await this.callApi('pa_admin_buscar_artistas', { termo: nome });
+        const parecidos = ((busca && busca.data) || []).slice(0, 6).map(a => '• ' + a.name).join('\n');
+        if (!confirm(`Cadastrar o artista novo "${nome}"?` + (parecidos ? `\n\nJá existem:\n${parecidos}` : ''))) return;
+        const res = await this.callApi('cm_admin_criar_artista', { nome });
+        if (!res || !res.success) throw new Error((res && res.data) || 'Erro ao cadastrar o artista');
+        // Vale também para as outras músicas dele na lista.
+        this.lanc.itens.filter(i => i === o || (!i.artist_id && i.deduced_artist === o.deduced_artist)).forEach(i => this.escolherArtistaLanc(i, res.data));
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        o.isCreating = false;
+      }
+    },
+    async publicarProntas() {
+      const { lanc, mesAberto } = this;
+      const fila = this.prontas.slice();
+      if (lanc.publicando || !fila.length) return;
+      const hoje = new Date();
+      const futuro = Number(lanc.pasta.slice(2) + lanc.pasta.slice(0, 2)) > hoje.getFullYear() * 100 + hoje.getMonth() + 1;
+      if (!confirm(`Colocar ${fila.length} música(s) de ${mesAberto.nome} na loja agora?`
+        + (futuro ? `\n\nAtenção: ${mesAberto.nome} ainda não começou.` : ''))) return;
+      Object.assign(lanc, { publicando: true, feitos: 0, total: fila.length, falhas: [] });
+      for (const o of fila) {
+        o.isCreating = true;
+        try {
+          const res = await this.callApi('cm_admin_publicar_lancamento', { path: o.path });
+          if (!res || !res.success) throw new Error((res && res.data) || 'Erro ao publicar.');
+          this.tirarDaLista(o);
+          mesAberto.lancadas++;
+        } catch (e) {
+          lanc.falhas.push({ nome: o.filename, motivo: e instanceof TypeError || e instanceof SyntaxError ? 'Falha na conexão.' : e.message });
+          if (lanc.falhas.length >= 3) break;
+        } finally {
+          o.isCreating = false;
+        }
+        lanc.feitos++;
+      }
+      const ok = fila.filter(o => !lanc.itens.includes(o)).length;
+      lanc.publicando = false;
+      this.showToast(`${ok} publicada(s) na loja`, lanc.falhas.length ? 'error' : 'success');
+      this.loadTaxonomy('mes_de_lancamento');
+      this.loadStats();
+      this.abrirMes(lanc.pasta);
+    },
+    async excluirLancamento(o) {
+      if (!confirm(`Tirar "${o.filename}" deste mês?\n\nO MP3 vai para a cópia de segurança.`)) return;
+      o.isCreating = true;
+      try {
+        const res = await this.callApi('cm_admin_excluir_demo', { path: o.path });
+        if (!res || !res.success) throw new Error((res && res.data) || 'Erro ao excluir');
+        this.tirarDaLista(o);
+        this.showToast('Tirada da lista: ' + o.filename);
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        o.isCreating = false;
+      }
+    },
+    tirarDaLista(o) {
+      this.lanc.itens = this.lanc.itens.filter(i => i !== o);
+      this.mesAberto.pendentes--;
     },
     selectAllPairs(checked) {
       this.demoAudit.pairs.forEach(p => { p.selected = checked; });

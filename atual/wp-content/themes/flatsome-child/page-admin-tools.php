@@ -3,7 +3,8 @@
  * Template Name: Ferramentas Admin Vue
  */
 if (!is_user_logged_in() || !current_user_can('manage_options')) {
-  wp_redirect(wp_login_url(get_permalink()));
+  // Volta para a mesma tela do painel depois de entrar.
+  wp_redirect(wp_login_url(home_url(wp_unslash($_SERVER['REQUEST_URI']))));
   exit;
 }
 get_header();
@@ -30,6 +31,9 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
         <div class="admin-tabs-nav">
           <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'produtos' }" @click="activeTab = 'produtos'">
             <i class="ri-music-2-line" aria-hidden="true"></i> Produtos <span class="tab-count">{{ num(stats.total) }}</span>
+          </button>
+          <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'lancamentos' }" @click="activeTab = 'lancamentos'">
+            <i class="ri-calendar-event-line" aria-hidden="true"></i> Lançamentos
           </button>
           <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'demos' }" @click="activeTab = 'demos'">
             <i class="ri-headphone-line" aria-hidden="true"></i> Demos
@@ -86,6 +90,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           </button>
         </div>
 
+        <?php ob_start(); // A mesma tabela serve à guia Lançamentos. ?>
         <div class="tabela">
           <div v-if="isLoading" class="carregando" role="status" aria-label="Carregando"></div>
           <table v-if="products.length" class="results-table prod-table" :class="{ 'is-loading': isLoading }">
@@ -186,6 +191,8 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           <button type="button" @click="loadProducts(currentPage + 1)" class="button button-sm" :disabled="currentPage >= totalPages" aria-label="Próxima página"><i class="ri-arrow-right-s-line"></i></button>
           <button type="button" @click="loadProducts(totalPages)" class="button button-sm" :disabled="currentPage >= totalPages" aria-label="Última página"><i class="ri-skip-right-line"></i></button>
         </div>
+        <?php $tabela_produtos = ob_get_clean(); ?>
+        <template v-if="activeTab === 'produtos'"><?php echo $tabela_produtos; ?></template>
       </div>
 
       <!-- CONTEÚDO DA ABA 2: CONCILIAÇÃO DE DEMOS & ÓRFÃOS -->
@@ -452,6 +459,97 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           </div>
         </div>
 
+      </div>
+
+      <!-- LANÇAMENTOS: MP3 do mês -->
+      <div v-show="activeTab === 'lancamentos'" class="painel-aba lancamentos" :class="{ arrastando: lanc.arrastando }"
+           @dragover.prevent="lanc.arrastando = true" @dragleave="$event.currentTarget.contains($event.relatedTarget) || (lanc.arrastando = false)" @drop.prevent="soltarLancamentos">
+        <div class="secoes" role="group" aria-label="Mês de lançamento">
+          <button v-for="m in lanc.meses" :key="m.pasta" type="button" :class="{ 'is-active': m.pasta === lanc.pasta }" :aria-pressed="String(m.pasta === lanc.pasta)"
+                  :disabled="lanc.enviando || lanc.publicando" @click="abrirMes(m.pasta)">
+            <i v-if="m.nova" class="ri-add-line" aria-hidden="true"></i>{{ m.nome }} <strong v-if="m.pendentes">{{ m.pendentes }}</strong>
+          </button>
+        </div>
+
+        <label class="zona-envio" :class="{ 'is-disabled': lanc.enviando || lanc.publicando || !mesAberto }">
+          <i class="ri-upload-cloud-2-line" aria-hidden="true"></i>
+          <span v-if="lanc.enviando" role="status">Enviando {{ lanc.feitos }} de {{ lanc.total }} para {{ mesAberto.nome }}</span>
+          <span v-else-if="mesAberto"><b>Arraste os MP3 de {{ mesAberto.nome }} para cá</b> ou clique para escolher.{{ mesAberto.nova ? ' A pasta do mês é criada sozinha.' : '' }}</span>
+          <progress v-if="lanc.enviando" class="lote-progresso" :value="lanc.feitos" :max="lanc.total"></progress>
+          <input type="file" accept=".mp3,audio/mpeg" multiple @change="escolherLancamentos">
+        </label>
+
+        <div v-if="lanc.falhas.length" class="falhas" role="alert">
+          <div><strong>{{ lanc.falhas.length }} com erro</strong><button type="button" class="button button-sm quieto" @click="lanc.falhas = []">Fechar</button></div>
+          <p v-for="(f, i) in lanc.falhas" :key="i"><code>{{ f.nome }}</code> {{ f.motivo }}</p>
+        </div>
+
+        <p v-if="lanc.aviso" class="code-danger" role="alert">{{ lanc.aviso }}</p>
+
+        <div v-if="mesAberto" class="linha-topo">
+          <div class="secoes" role="group" aria-label="Mostrar">
+            <button v-for="f in [['todas', 'A lançar', lanc.itens.length], ['pendentes', 'Pendentes', lanc.itens.length - prontas.length], ['prontas', 'Prontas', prontas.length], ['loja', 'Na loja', mesAberto.lancadas]]" :key="f[0]" type="button"
+                    :class="{ 'is-active': lanc.filtro === f[0] }" :aria-pressed="String(lanc.filtro === f[0])" @click="lanc.filtro = f[0]">{{ f[1] }} <strong>{{ f[2] }}</strong></button>
+          </div>
+          <p v-if="lanc.filtro !== 'loja'">Cada ajuste salva sozinho e aparece nos outros computadores. Só vai para a loja ao publicar.</p>
+          <div v-if="lanc.itens.length" class="acoes">
+            <button type="button" class="button primary" :disabled="!prontas.length || lanc.publicando || lanc.enviando" @click="publicarProntas">
+              {{ lanc.publicando ? 'Publicando ' + lanc.feitos + ' de ' + lanc.total : 'Publicar ' + prontas.length + ' pronta(s) de ' + mesAberto.nome }}</button>
+          </div>
+        </div>
+
+        <template v-if="telaLoja"><?php echo $tabela_produtos; ?></template>
+        <div v-else-if="itensDoMes.length" class="tabela">
+          <div v-if="lanc.carregando" class="carregando" role="status" aria-label="Carregando"></div>
+          <table class="results-table orfaos-table">
+            <thead>
+              <tr><th>Áudio</th><th>Arquivo</th><th>Artista</th><th>Música</th><th>Gênero</th><th>Classificação</th><th>Preço</th><th>Situação</th><th><span class="screen-reader-text">Excluir</span></th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="o in itensDoMes" :key="o.path" :data-demo="o.path" :class="{ tocando: player.url === o.url }">
+                <td><button type="button" class="btn-play" :class="{ playing: player.url === o.url }" :aria-label="'Ouvir ' + o.filename" @click="tocar(o.url, o.filename)"><i :class="player.url === o.url ? 'ri-volume-up-fill' : 'ri-play-fill'"></i></button></td>
+                <td>
+                  <code>{{ o.filename }}</code>
+                  <a v-if="o.repetida" class="repetida" :href="getEditPostUrl(o.repetida.id)" target="_blank">Já lançada? {{ o.repetida.titulo }}</a>
+                </td>
+                <td>
+                  <div class="artista-picker">
+                    <input type="text" v-model="o.artist_busca" aria-label="Artista" :placeholder="o.deduced_artist || 'Buscar artista'" :disabled="o.isCreating"
+                           @focus="sugerirArtista(o)" @input="o.artist_id = ''; buscarArtistaOrphan(o)" @keydown.escape="o.artist_opcoes = []">
+                    <ul v-if="o.artist_opcoes.length" class="artista-opcoes">
+                      <li v-for="a in o.artist_opcoes" :key="a.id" @click="escolherArtistaLanc(o, a)">{{ a.name }} <em>{{ a.count }}</em></li>
+                    </ul>
+                    <button v-if="o.artist_id" type="button" class="artista-limpar" aria-label="Trocar artista" @click="limparArtistaLanc(o)" :disabled="o.isCreating">&times;</button>
+                  </div>
+                  <button v-if="!o.artist_id && (o.artist_busca || o.deduced_artist)" type="button" class="novo-artista" :disabled="o.isCreating" @click="criarArtista(o)">Cadastrar {{ (o.artist_busca || o.deduced_artist).toUpperCase() }}</button>
+                </td>
+                <td><input type="text" v-model="o.deduced_title" aria-label="Música" :disabled="o.isCreating" @change="salvarLanc(o, 'deduced_title')"></td>
+                <td>
+                  <select v-model="o.genre_id" aria-label="Gênero" :disabled="o.isCreating" @change="salvarLanc(o, 'genre_id')">
+                    <option value="">Gênero</option>
+                    <option v-for="g in taxonomies.genero_musical" :key="g.id" :value="g.id">{{ g.name }}</option>
+                  </select>
+                </td>
+                <td>
+                  <div class="canais" role="group" aria-label="Classificação">
+                    <button v-for="c in classificacoes" :key="c.valor" type="button" :style="{ '--cor': c.cor }" :aria-pressed="String(o.rlm === c.valor)" :title="c.nome"
+                            :disabled="o.isCreating" @click="o.rlm = o.rlm === c.valor ? '' : c.valor; salvarLanc(o, 'rlm')">{{ c.valor }}</button>
+                  </div>
+                </td>
+                <td><input type="number" step="0.50" min="0" v-model="o.price" aria-label="Preço" :disabled="o.isCreating" @change="salvarLanc(o, 'price')"></td>
+                <td>
+                  <button type="button" class="situacao" :class="{ pronta: o.pronta }" :aria-pressed="String(o.pronta)" :disabled="o.isCreating || !o.artist_id || !o.deduced_title.trim()"
+                          :title="o.pronta ? 'Clique para voltar a pendente' : 'Clique quando terminar de conferir'" @click="marcarPronta(o)"><i :class="o.pronta ? 'ri-checkbox-circle-fill' : 'ri-time-line'" aria-hidden="true"></i> {{ o.pronta ? 'Pronta' : 'Pendente' }}</button>
+                  <small v-if="o.por" class="por">{{ o.por }}</small>
+                </td>
+                <td>
+                  <button type="button" class="button button-sm code-danger" :aria-label="'Excluir ' + o.filename" title="Excluir" @click="excluirLancamento(o)" :disabled="o.isCreating"><i class="ri-delete-bin-line"></i></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="vazio"><span v-if="lanc.carregando" class="save-spinner"></span><template v-else><i class="ri-check-double-line" aria-hidden="true"></i>{{ lanc.itens.length ? 'Nenhuma música nesta situação.' : 'Nada pendente neste mês.' }}</template></div>
       </div>
 
       <!-- CONTEÚDO DA ABA 3: FOTOS DE ARTISTAS -->

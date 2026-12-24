@@ -1806,31 +1806,93 @@ class CentralMidi_DB {
     }
 
     /**
-     * Apaga de vez o mp3 de uma demo ainda não lançada (só dentro de sem_cadastro/).
+     * Demos usadas por algum MIDI: caminho => product_id.
+     * Em PHP porque o MariaDB não diferencia maiúsculas e há caminhos antigos codificados (%5B).
+     */
+    public static function demos_em_uso() {
+        global $wpdb;
+
+        $usos = array();
+        foreach ($wpdb->get_results('SELECT product_id, demo_audio FROM ' . self::table_name() . " WHERE demo_audio <> ''") as $r) {
+            $path = preg_replace('#^https?://(?:www\.)?centralmidi\.com\.br#', '', $r->demo_audio);
+            $usos[$path] = (int) $r->product_id;
+            $usos[html_entity_decode(rawurldecode($path), ENT_QUOTES | ENT_HTML5, 'UTF-8')] = (int) $r->product_id;
+        }
+        return $usos;
+    }
+
+    /**
+     * Confere se o caminho é de um mp3 existente dentro de /demos/ que nenhum MIDI usa.
+     *
+     * @return string|WP_Error Caminho relativo real.
+     */
+    public static function demo_livre($path) {
+        $demos = realpath(rtrim(ABSPATH, '/') . '/demos');
+        $real  = realpath(rtrim(ABSPATH, '/') . '/' . ltrim($path, '/'));
+        if (!$demos || !$real || !is_file($real) || strpos($real, $demos . '/') !== 0 || !preg_match('/\.mp3$/i', $real)) {
+            return new WP_Error('arquivo', 'Demo não encontrada. Atualize a lista.');
+        }
+        $rel  = '/demos' . substr($real, strlen($demos));
+        $usos = self::demos_em_uso();
+        if (!$usos || isset($usos[$rel])) {
+            return new WP_Error('em_uso', 'Esta demo já é usada por um produto.');
+        }
+        return $rel;
+    }
+
+    /**
+     * Exclui uma demo ainda não lançada: a de sem_cadastro/ é apagada de vez;
+     * a de uma pasta de mês vai para backup-demos/, fora da pasta pública.
      *
      * @return true|WP_Error
      */
     public static function excluir_demo_sem_cadastro($path) {
-        global $wpdb;
-
-        $demos = realpath(rtrim(ABSPATH, '/') . '/demos');
-        $real  = realpath(rtrim(ABSPATH, '/') . '/' . ltrim($path, '/'));
-        if (!$demos || !$real || !is_file($real) || strpos($real, $demos . '/sem_cadastro/') !== 0 || !preg_match('/\.mp3$/i', $real)) {
-            return new WP_Error('arquivo', 'Demo não encontrada em sem_cadastro. Atualize a lista.');
+        $rel = self::demo_livre($path);
+        if (is_wp_error($rel)) {
+            return $rel;
         }
-
-        $rel  = '/demos' . substr($real, strlen($demos));
-        $usos = $wpdb->get_var($wpdb->prepare(
-            'SELECT COUNT(*) FROM ' . self::table_name() . ' WHERE BINARY demo_audio IN (%s, %s, %s)',
-            $rel,
-            'https://www.centralmidi.com.br' . $rel,
-            'http://www.centralmidi.com.br' . $rel
-        ));
-        if ('0' !== (string) $usos) {
-            return new WP_Error('em_uso', 'Esta demo já é usada por um produto e não foi excluída.');
+        $base = rtrim(ABSPATH, '/');
+        if (strpos($rel, '/demos/sem_cadastro/') === 0) {
+            $ok = @unlink($base . $rel);
+        } elseif (preg_match('#^/demos/\d{6}/[^/]+$#', $rel)) {
+            $backup = dirname($base) . '/backup-demos/' . wp_date('Y-m-d_His') . '_' . uniqid() . substr($rel, 6);
+            $ok     = wp_mkdir_p(dirname($backup)) && @rename($base . $rel, $backup);
+        } else {
+            return new WP_Error('pasta', 'Só dá para excluir demos de sem_cadastro ou da pasta de um mês.');
         }
+        return $ok ? true : new WP_Error('excluir', 'Não foi possível excluir o arquivo.');
+    }
 
-        return @unlink($real) ? true : new WP_Error('excluir', 'Não foi possível excluir o arquivo.');
+    /**
+     * Nome com que uma demo enviada é gravada: mantém [pro], (ao vivo) e o _RLM do final.
+     */
+    public static function nome_demo($nome) {
+        $nome = remove_accents(basename(str_replace('\\', '/', (string) $nome)));
+        $nome = preg_replace('/\.mp3$/i', '', $nome);
+        $nome = preg_replace('/\.(?=ph|cgi|pl|py|sh|asp|js|htm|htaccess)/i', '_', $nome);
+        $nome = preg_replace('/[^A-Za-z0-9 _.,\-()\[\]{}\'&+!]+/', '', $nome);
+        $nome = trim(preg_replace('/[\s_]+/', '_', $nome), '._');
+        return $nome === '' ? '' : substr($nome, 0, 180) . '.mp3';
+    }
+
+    /**
+     * Lê artista, música e classificação no nome do arquivo.
+     * Ex.: Queen_-_Innuendo_RLM_V.2_[pro].mp3 => QUEEN, "Innuendo V.2 [pro]", RLM.
+     */
+    public static function deduzir_demo($arquivo) {
+        $nome   = trim(preg_replace('/[\s_]+/', ' ', preg_replace('/\.mp3$/i', '', $arquivo)));
+        $partes = explode(' - ', $nome, 2);
+        $musica = trim(end($partes));
+        $classe = '';
+        if (preg_match('/^(.+?)[ #]+(RLM|LM|RL|L|M)((?: v[ .-]*\d+)?(?: ?\[[^\]}]*[\]}])*)$/i', $musica, $m)) {
+            $classe = strlen($m[2]) > 1 ? 'RLM' : strtoupper($m[2]);
+            $musica = $m[1] . $m[3];
+        }
+        return array(
+            'artista'       => count($partes) === 2 ? mb_strtoupper(remove_accents(trim($partes[0]))) : '',
+            'musica'        => ucwords($musica, ' (-'),
+            'classificacao' => $classe,
+        );
     }
 
     /**
