@@ -795,5 +795,9 @@ demo está em uso, comparar com `BINARY demo_audio`.
   tela cheia (`.is-cheio`). O volume some no celular porque o iPhone não deixa o
   site controlar. Botão de compra só com ícone usa `data-com-icone`.
 
+- Cores da logo no lugar do verde: `--cm-accent-primary` é detalhe (ouro) e `--cm-acao` é
+  botão (ouro no escuro, grafite no claro). Topo e rodapé são sempre escuros. Só o WhatsApp
+  e os avisos de sucesso seguem verdes.
+
 **Armadilha:** JS que depende do conteúdo do `<main>` precisa se religar em
 `cmidi:pagina` (ou ouvir no `document`); só o `DOMContentLoaded` não basta.

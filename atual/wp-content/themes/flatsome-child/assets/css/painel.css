@@ -11,7 +11,7 @@
 [data-theme="light"] .admin-tools-page {
   --cm-bg-body: #f3f4f7; --cm-bg-card: #ffffff; --cm-bg-card-alt: #ffffff; --cm-bg-card-hover: #e6e9ef; --cm-bg-subtle: #f3f5f8; --cm-bg-input: #ffffff; --cm-bg-modal: #ffffff;
   --cm-border-color: #d5dae3; --cm-border-subtle: #eaedf2; --cm-text-primary: #12161e; --cm-text-secondary: #2b3240; --cm-text-muted: #596375; --cm-text-faint: #6f798a;
-  --cor-l: #0b63b0; --cor-m: #8f5700; --cor-rlm: #6b3fc0;
+  --no-verde: #ffffff; --cor-l: #0b63b0; --cor-m: #8f5700; --cor-rlm: #6b3fc0;
 }
 html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-text-secondary); font-size: 14px; }
 .painel { display: flex; flex-direction: column; height: calc(100vh - var(--wp-admin--admin-bar--height, 0px) - 1px); overflow: hidden; }

@@ -121,7 +121,7 @@ function cmidi_fix_menu_links($items, $menu, $args) {
     foreach ($items as &$item) {
         if ($item->title == 'Midis por Artista' || strpos($item->url, 'artistas') !== false) {
             $item->url = home_url('/artistas/');
-            $item->title = '<i class="ri-user-star-line" style="color:#00d284;font-size:16px;"></i> Por Artista';
+            $item->title = '<i class="ri-user-star-line" style="color:var(--cm-accent-primary);font-size:16px;"></i> Por Artista';
         } elseif (strpos($item->url, 'genero') !== false || $item->title == 'Midis por Gênero') {
             $item->title = '<i class="ri-music-2-line" style="color:#38bdf8;font-size:16px;"></i> Por Gênero';
         } elseif (strpos($item->url, 'mes-de-lancamento') !== false || $item->title == 'Midis por Mês de Lançamento') {

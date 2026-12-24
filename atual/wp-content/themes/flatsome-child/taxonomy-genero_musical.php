@@ -118,7 +118,7 @@ $paged = max(1, get_query_var('paged'));
             <div class="cm-search-empty">
                 <i class="ri-music-2-line" style="font-size: 3rem; color: #64748b; display: block; margin-bottom: 15px;"></i>
                 <p>Nenhum MIDI encontrado para este gênero.</p>
-                <a href="<?php echo esc_url(home_url('/midis/')); ?>" class="cm-btn cm-btn-buy" style="background: #00d284 !important; color: #0c0f17 !important;">
+                <a href="<?php echo esc_url(home_url('/midis/')); ?>" class="cm-btn cm-btn-buy" style="background: var(--cm-acao) !important; color: var(--cm-acao-texto) !important;">
                     Ver catálogo geral de MIDIs
                 </a>
             </div>

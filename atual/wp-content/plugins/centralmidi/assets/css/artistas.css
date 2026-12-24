@@ -60,7 +60,7 @@
 }
 
 .cmidi-artistas-title i {
-    color: var(--cm-accent-primary, #00d284);
+    color: var(--cm-accent-primary);
 }
 
 .cmidi-artistas-subtitle {
@@ -86,8 +86,8 @@
 }
 
 .cmidi-artistas-search-box:focus-within {
-    border-color: var(--cm-accent-primary, #00d284) !important;
-    box-shadow: 0 0 0 3px var(--cm-accent-primary-subtle, rgba(0, 210, 132, 0.18)), inset 0 2px 4px rgba(0, 0, 0, 0.2) !important;
+    border-color: var(--cm-accent-primary) !important;
+    box-shadow: 0 0 0 3px var(--cm-accent-primary-subtle, rgba(224, 194, 122, 0.18)), inset 0 2px 4px rgba(0, 0, 0, 0.2) !important;
 }
 
 .cmidi-artistas-search-box .cmidi-search-icon {
@@ -104,7 +104,7 @@
 }
 
 .cmidi-artistas-search-box:focus-within .cmidi-search-icon {
-    color: var(--cm-accent-primary, #00d284) !important;
+    color: var(--cm-accent-primary) !important;
 }
 
 .cmidi-artistas-search-box input,
@@ -165,7 +165,7 @@
 .cmidi-az-notice.rlm-notice {
     background: var(--cm-bg-card, rgba(17, 24, 39, 0.95)) !important;
     border: 1px solid var(--cm-border-color, #374151) !important;
-    border-left: 4px solid var(--cm-accent-primary, #00d284) !important;
+    border-left: 4px solid var(--cm-accent-primary) !important;
     border-radius: 12px !important;
     padding: 14px 18px !important;
     margin: 0 0 24px 0 !important;
@@ -176,7 +176,7 @@
 }
 
 .cmidi-az-notice.rlm-notice strong {
-    color: var(--cm-accent-primary, #00d284) !important;
+    color: var(--cm-accent-primary) !important;
     font-size: 15px !important;
     font-weight: 700 !important;
     display: inline-block;
@@ -217,16 +217,16 @@
 
 .cmidi-letter-btn:hover:not(:disabled) {
     background: var(--cm-bg-card-hover, #1f2937);
-    color: var(--cm-accent-primary, #00d284);
-    border-color: var(--cm-accent-primary, #00d284);
+    color: var(--cm-accent-primary);
+    border-color: var(--cm-accent-primary);
     transform: translateY(-2px);
     box-shadow: var(--cm-shadow-card);
 }
 
 .cmidi-letter-btn.is-active {
-    background: var(--cm-accent-primary, #00d284) !important;
+    background: var(--cm-acao) !important;
     color: var(--cm-text-inverse, #0b1120) !important;
-    border-color: var(--cm-accent-primary, #00d284) !important;
+    border-color: var(--cm-accent-primary) !important;
     box-shadow: var(--cm-glow-primary) !important;
     transform: translateY(-2px);
 }
@@ -258,7 +258,7 @@
 }
 
 .cmidi-group-heading .cmidi-accent {
-    color: var(--cm-accent-primary, #00d284);
+    color: var(--cm-accent-primary);
 }
 
 .cmidi-count-pill {
@@ -297,7 +297,7 @@
 
 .cmidi-artista-card:hover {
     transform: translateY(-4px) !important;
-    border-color: var(--cm-accent-primary, #00d284) !important;
+    border-color: var(--cm-accent-primary) !important;
     box-shadow: var(--cm-shadow-hover), var(--cm-glow-primary) !important;
 }
 
@@ -343,7 +343,7 @@
     position: absolute !important;
     bottom: 8px !important;
     right: 8px !important;
-    background: var(--cm-accent-primary, #00d284) !important;
+    background: var(--cm-acao) !important;
     color: var(--cm-text-inverse, #0b1120) !important;
     font-size: 10.5px !important;
     font-weight: 800 !important;
@@ -380,7 +380,7 @@
 .cmidi-artista-action {
     font-size: 11.5px !important;
     font-weight: 600 !important;
-    color: #00d284 !important;
+    color: var(--cm-accent-primary) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -425,15 +425,15 @@
     z-index: 10;
     border-radius: 16px;
     gap: 12px;
-    color: #00d284;
+    color: var(--cm-accent-primary);
     font-weight: 600;
 }
 
 .cmidi-spinner {
     width: 40px;
     height: 40px;
-    border: 3px solid rgba(0, 210, 132, 0.2);
-    border-top-color: #00d284;
+    border: 3px solid rgba(224, 194, 122, 0.2);
+    border-top-color: var(--cm-accent-primary);
     border-radius: 50%;
     animation: cmidi-spin 0.8s linear infinite;
 }

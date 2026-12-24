@@ -19,7 +19,7 @@ class CentralMidi_Catalog {
             'centralmidi-catalog',
             CENTRALMIDI_PLUGIN_URL . 'assets/css/catalog.css',
             array(),
-            CENTRALMIDI_VERSION
+            filemtime(dirname(__DIR__) . '/assets/css/catalog.css')
         );
     }
 

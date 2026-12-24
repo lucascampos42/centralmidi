@@ -94,7 +94,7 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
                     <ul class="cm-dropdown-menu">
                         <li>
                             <a href="<?php echo esc_url(home_url('/midis/')); ?>">
-                                <div class="cm-menu-icon" style="background: rgba(0, 210, 132, 0.15); color: #00d284;">
+                                <div class="cm-menu-icon" style="background: var(--cm-accent-primary-subtle); color: var(--cm-accent-primary);">
                                     <i class="ri-folder-music-line"></i>
                                 </div>
                                 <div class="cm-menu-text">
@@ -105,7 +105,7 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
                         </li>
                         <li>
                             <a href="<?php echo esc_url(home_url('/artistas/')); ?>">
-                                <div class="cm-menu-icon" style="background: rgba(0, 210, 132, 0.15); color: #00d284;">
+                                <div class="cm-menu-icon" style="background: var(--cm-accent-primary-subtle); color: var(--cm-accent-primary);">
                                     <i class="ri-user-star-line"></i>
                                 </div>
                                 <div class="cm-menu-text">
@@ -256,13 +256,13 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
                     <ul class="cm-mobile-sub-list">
                         <li>
                             <a href="<?php echo esc_url(home_url('/midis/')); ?>" class="cm-mobile-sub-link">
-                                <i class="ri-apps-2-line" style="color: #00d284;"></i>
+                                <i class="ri-apps-2-line" style="color: var(--cm-accent-primary);"></i>
                                 <span>Ver Todos os Midis</span>
                             </a>
                         </li>
                         <li>
                             <a href="<?php echo esc_url(home_url('/artistas/')); ?>" class="cm-mobile-sub-link">
-                                <i class="ri-user-star-line" style="color: #00d284;"></i>
+                                <i class="ri-user-star-line" style="color: var(--cm-accent-primary);"></i>
                                 <span>Midis por Artista (A-Z)</span>
                             </a>
                         </li>

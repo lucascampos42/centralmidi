@@ -46,7 +46,7 @@
 }
 
 .centralmidi-filter select:focus {
-    border-color: #00d284;
+    border-color: var(--cm-accent-primary);
 }
 
 .centralmidi-filter-buttons {
@@ -56,8 +56,8 @@
 }
 
 .centralmidi-btn-filter {
-    background: #00d284 !important;
-    color: #0c0f17 !important;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
     padding: 10px 18px !important;
     font-weight: 700;
     border-radius: 8px;
@@ -190,8 +190,8 @@
 }
 
 .class-rlm {
-    background: #00d284;
-    color: #0c0f17;
+    background: var(--cm-acao);
+    color: var(--cm-acao-texto);
 }
 
 .cm-tag-class {
@@ -226,7 +226,7 @@
 }
 
 .centralmidi-pagination .page-numbers.current {
-    background: #00d284;
-    color: #0c0f17;
-    border-color: #00d284;
+    background: var(--cm-acao);
+    color: var(--cm-acao-texto);
+    border-color: var(--cm-accent-primary);
 }

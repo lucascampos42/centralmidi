@@ -1303,7 +1303,7 @@ html body.woocommerce-cart .cart-collaterals .wc-proceed-to-checkout a.checkout-
     font-size: 16px !important;
     font-weight: 800 !important;
     letter-spacing: 2px !important;
-    color: #ffffff !important;
+    color: var(--cm-acao-texto) !important;
     line-height: 1 !important;
     position: static !important;
     margin-left: 10px !important;
@@ -2757,8 +2757,8 @@ a.mes-lancamento {
 }
 
 .cm-card-cover .cm-badge-rlm { 
-    background: #00d284 !important; 
-    color: #0c0f17 !important; 
+    background: var(--cm-acao) !important; 
+    color: var(--cm-acao-texto) !important; 
 }
 
 /* Botão de play flutuante na capa */
@@ -2767,8 +2767,8 @@ a.mes-lancamento {
     width: 50px !important;
     height: 50px !important;
     border-radius: 50% !important;
-    background: #00d284 !important;
-    color: #0c0f17 !important;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
     border: none !important;
     cursor: pointer !important;
     display: flex !important;
@@ -2808,9 +2808,9 @@ a.mes-lancamento {
 .cm-track-card.playing .cm-cover-play-btn,
 .cm-track-card.playing .cm-btn-icon-play,
 .cm-play-trigger.playing {
-    background: #00d284 !important;
-    color: #0c0f17 !important;
-    box-shadow: 0 0 15px rgba(0, 210, 132, 0.5) !important;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
+    box-shadow: 0 0 15px rgba(224, 194, 122, 0.5) !important;
 }
 
 /* Informações do Card */
@@ -2843,7 +2843,7 @@ a.mes-lancamento {
 }
 
 .cm-track-title a:hover {
-    color: #00d284 !important;
+    color: var(--cm-accent-primary) !important;
 }
 
 .cm-meta-badges {
@@ -2888,10 +2888,10 @@ a.mes-lancamento {
 .cm-price-val {
     font-size: 1.25rem !important;
     font-weight: 800 !important;
-    color: #00d284 !important;
+    color: var(--cm-accent-primary) !important;
     font-family: 'JetBrains Mono', monospace !important;
     display: inline-block !important;
-    text-shadow: 0 2px 8px rgba(0, 210, 132, 0.2);
+    text-shadow: 0 2px 8px rgba(224, 194, 122, 0.2);
 }
 
 .cm-card-footer .price ins,
@@ -2916,9 +2916,9 @@ a.mes-lancamento {
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: rgba(0, 210, 132, 0.15);
-    color: #00d284;
-    border: 1px solid rgba(0, 210, 132, 0.35);
+    background: rgba(224, 194, 122, 0.15);
+    color: var(--cm-accent-primary);
+    border: 1px solid rgba(224, 194, 122, 0.35);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2928,8 +2928,8 @@ a.mes-lancamento {
 }
 
 .cm-btn-icon-play:hover {
-    background: #00d284;
-    color: #0c0f17;
+    background: var(--cm-acao);
+    color: var(--cm-acao-texto);
     transform: scale(1.08);
 }
 
@@ -2949,9 +2949,9 @@ a.mes-lancamento {
 }
 
 .cm-btn-buy:hover {
-    background: #00d284 !important;
-    color: #0c0f17 !important;
-    border-color: #00d284 !important;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
+    border-color: var(--cm-accent-primary) !important;
 }
 
 /* Paginação Moderna */
@@ -2980,9 +2980,9 @@ a.mes-lancamento {
 
 .cm-pagination-wrapper .page-numbers.current,
 .cm-pagination-wrapper .page-numbers:hover {
-    background: #00d284 !important;
-    color: #0c0f17 !important;
-    border-color: #00d284 !important;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
+    border-color: var(--cm-accent-primary) !important;
 }
 
 .cm-search-empty {
@@ -3037,9 +3037,9 @@ a.mes-lancamento {
 
 .cm-contact-form input:focus,
 .cm-contact-form textarea:focus {
-    border-color: #00d284 !important;
+    border-color: var(--cm-accent-primary) !important;
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(0, 210, 132, 0.2) !important;
+    box-shadow: 0 0 0 3px rgba(224, 194, 122, 0.2) !important;
 }
 
 .cm-contact-form textarea {
@@ -3053,8 +3053,8 @@ a.mes-lancamento {
     justify-content: center;
     gap: 8px;
     width: 100%;
-    background: #00d284 !important;
-    color: #0c0f17 !important;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
     font-weight: 700 !important;
     font-size: 15px !important;
     padding: 12px 20px !important;
@@ -3067,7 +3067,7 @@ a.mes-lancamento {
 .cm-contact-submit-btn:hover {
     background: #00b874 !important;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 210, 132, 0.3) !important;
+    box-shadow: 0 4px 12px rgba(224, 194, 122, 0.3) !important;
 }
 
 .cm-contact-submit-btn:disabled {
@@ -3182,7 +3182,7 @@ a.mes-lancamento {
 }
 
 .cm-sec-badge i {
-    color: #00d284;
+    color: var(--cm-accent-primary);
     font-size: 15px;
 }
 
@@ -3200,7 +3200,7 @@ a.mes-lancamento {
 }
 
 .cm-footer-title i {
-    color: #00d284;
+    color: var(--cm-accent-primary);
     font-size: 18px;
 }
 
@@ -3231,12 +3231,12 @@ a.mes-lancamento {
 }
 
 .cm-footer-menu li a:hover {
-    color: #00d284 !important;
+    color: var(--cm-accent-primary) !important;
     transform: translateX(3px);
 }
 
 .cm-footer-menu li a:hover i {
-    color: #00d284;
+    color: var(--cm-accent-primary);
 }
 
 /* Coluna 3: Pagamentos */
@@ -3267,8 +3267,8 @@ a.mes-lancamento {
 }
 
 .cm-pay-pix {
-    border-color: rgba(0, 210, 132, 0.3);
-    color: #00d284;
+    border-color: rgba(224, 194, 122, 0.3);
+    color: var(--cm-accent-primary);
 }
 
 .cm-pay-pix i {
@@ -3276,8 +3276,8 @@ a.mes-lancamento {
 }
 
 .cm-pix-keys {
-    background: rgba(0, 210, 132, 0.05);
-    border: 1px dashed rgba(0, 210, 132, 0.25);
+    background: rgba(224, 194, 122, 0.05);
+    border: 1px dashed rgba(224, 194, 122, 0.25);
     padding: 10px 14px;
     border-radius: 8px;
 }
@@ -3294,7 +3294,7 @@ a.mes-lancamento {
 
 .cm-pix-code {
     font-family: 'JetBrains Mono', monospace;
-    color: #00d284;
+    color: var(--cm-accent-primary);
     font-size: 13px;
     font-weight: 700;
     background: transparent !important;
@@ -3405,8 +3405,8 @@ a.mes-lancamento {
 
 .header-nav > li > a.nav-top-link:hover,
 .header-nav > li.active > a.nav-top-link {
-    color: #00d284 !important;
-    background: rgba(0, 210, 132, 0.08) !important;
+    color: var(--cm-accent-primary) !important;
+    background: rgba(224, 194, 122, 0.08) !important;
 }
 
 .header-nav > li > a.nav-top-link i.icon-angle-down {
@@ -3501,9 +3501,9 @@ a.mes-lancamento {
 }
 
 .header-nav .account-item a.nav-top-link:hover {
-    background: #00d284 !important;
-    color: #0c0f17 !important;
-    border-color: #00d284 !important;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
+    border-color: var(--cm-accent-primary) !important;
 }
 
 /* Botão da Lupa no Menu */
@@ -3515,9 +3515,9 @@ a.mes-lancamento {
 }
 
 .header-search-lightbox a:hover {
-    background: rgba(0, 210, 132, 0.15) !important;
-    border-color: rgba(0, 210, 132, 0.4) !important;
-    color: #00d284 !important;
+    background: rgba(224, 194, 122, 0.15) !important;
+    border-color: rgba(224, 194, 122, 0.4) !important;
+    color: var(--cm-accent-primary) !important;
 }
 
 
@@ -3647,22 +3647,33 @@ html body.home #content > .section:has(.cm-home-releases-wrapper) > .section-con
    Usado na home, catálogos, busca e relacionadas. As cores ficam só aqui.
    ========================================================================== */
 :root {
-  --cm-acao: #00d284;
-  --cm-acao-hover: #2be3a0;
-  --cm-acao-texto: #06130d;
-  --cm-tipo-rlm: #5ee9b5;
+  --cm-acao: #e0c27a;
+  --cm-acao-hover: #f0dca4;
+  --cm-acao-texto: #17130a;
+  --cm-tipo-rlm: #c4b5fd;
   --cm-tipo-l: #fcd34d;
   --cm-tipo-m: #93c5fd;
 }
 
 [data-theme="light"],
 body.theme-light {
-  --cm-acao: #007a4d;
-  --cm-acao-hover: #00633e;
+  --cm-acao: #232833;
+  --cm-acao-hover: #3a4150;
   --cm-acao-texto: #ffffff;
-  --cm-tipo-rlm: #006b43;
+  --cm-tipo-rlm: #5b21b6;
   --cm-tipo-l: #92400e;
   --cm-tipo-m: #1d4ed8;
+}
+
+/* O topo e o rodapé são sempre escuros: usam o ouro claro da logo nos dois temas. */
+[data-theme="light"] :is(#cm-main-header, #cm-top-bar, #cm-mobile-fullscreen-menu .cm-mobile-search-submit, .cm-modern-footer, .checkout-page-title),
+body.theme-light :is(#cm-main-header, #cm-top-bar, #cm-mobile-fullscreen-menu .cm-mobile-search-submit, .cm-modern-footer, .checkout-page-title) {
+  --cm-accent-primary: #e0c27a;
+  --cm-accent-primary-hover: #f0dca4;
+  --cm-accent-primary-subtle: rgba(224, 194, 122, .14);
+  --cm-acao: #e0c27a;
+  --cm-acao-hover: #f0dca4;
+  --cm-acao-texto: #17130a;
 }
 
 html body .cm-musica {
@@ -3678,13 +3689,13 @@ html body .cm-musica {
 html body .cm-musica:hover {
   transform: none !important;
   background: var(--cm-bg-card) !important;
-  border-color: var(--cm-acao) !important;
+  border-color: var(--cm-accent-primary) !important;
   box-shadow: var(--cm-shadow-card) !important;
 }
 
 html body .cm-musica.playing {
-  border-color: var(--cm-acao) !important;
-  box-shadow: inset 0 0 0 1px var(--cm-acao) !important;
+  border-color: var(--cm-accent-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--cm-accent-primary) !important;
 }
 
 .cm-musica-capa {
@@ -3705,7 +3716,7 @@ html body .cm-musica.playing {
   place-items: center;
   height: 100%;
   background: var(--cm-accent-primary-subtle);
-  color: var(--cm-acao);
+  color: var(--cm-accent-primary);
   font-size: 34px;
 }
 
@@ -3723,7 +3734,7 @@ html body .cm-musica .cm-musica-artista a {
 }
 
 html body .cm-musica .cm-musica-artista a:hover {
-  color: var(--cm-acao);
+  color: var(--cm-accent-primary);
 }
 
 html body .cm-musica .cm-musica-titulo {
@@ -3740,7 +3751,7 @@ html body .cm-musica .cm-musica-titulo a {
 }
 
 html body .cm-musica .cm-musica-titulo a:hover {
-  color: var(--cm-acao);
+  color: var(--cm-accent-primary);
 }
 
 .cm-musica-detalhes {
@@ -3824,12 +3835,12 @@ html body .cm-musica .cm-musica-acoes > * {
 
 html body .cm-musica .cm-musica-ouvir:hover,
 html body .cm-musica .cm-musica-ouvir.playing {
-  border-color: var(--cm-acao);
-  color: var(--cm-acao);
+  border-color: var(--cm-accent-primary);
+  color: var(--cm-accent-primary);
 }
 
 html body .cm-musica .cm-musica-comprar {
-  border-color: var(--cm-acao);
+  border-color: var(--cm-accent-primary);
   background: var(--cm-acao);
   color: var(--cm-acao-texto);
 }
@@ -3841,11 +3852,11 @@ html body .cm-musica .cm-musica-comprar:hover {
 
 html body .cm-musica .cm-musica-comprar.in-cart-button {
   background: transparent !important; /* vence o azul do .in-cart-button geral */
-  color: var(--cm-acao);
+  color: var(--cm-accent-primary);
 }
 
 html body .cm-musica .cm-musica-acoes > :focus-visible {
-  outline: 2px solid var(--cm-acao);
+  outline: 2px solid var(--cm-accent-primary);
   outline-offset: 2px;
 }
 
@@ -3865,7 +3876,7 @@ html body .cm-musica .cm-musica-acoes > :focus-visible {
 /* Cabeçalho das seções no tema claro: verde neon não se lê no branco */
 [data-theme="light"] .cm-section-header .cm-badge,
 [data-theme="light"] .cm-section-header .cm-btn-view-all:not(:hover) {
-  color: var(--cm-acao) !important;
+  color: var(--cm-accent-primary) !important;
 }
 
 html body .cm-section-header .cm-play-monthly-playlist {
@@ -3940,4 +3951,27 @@ html body .cm-musica .cm-musica-promo {
   .cm-player-desta-musica .cm-buy-principal { position: static; }
   body.single-product:not(.cm-player-active) .cmidi-whatsapp-float { bottom: 90px; }
   body.single-product.cm-player-active:not(.cm-player-desta-musica) .cmidi-whatsapp-float { bottom: 162px !important; }
+}
+
+/* Aviso de privacidade do cadastro: o cinza do tema pai some no fundo escuro */
+.woocommerce-privacy-policy-text p { color: var(--cm-text-muted); }
+.woocommerce-privacy-policy-text a { color: var(--cm-accent-primary); }
+
+/* ==========================================================================
+   CARRINHO E FINALIZAÇÃO: o tema pai fixa texto escuro e caixas brancas, que
+   ficavam ilegíveis no tema escuro.
+   ========================================================================== */
+html body:is(.woocommerce-cart, .woocommerce-checkout) {
+  & .page-checkout :is(p, li, label, h1, h2, h3, th, td, bdi, .amount, .woocommerce-Price-currencySymbol, .required, .message-container, .woocommerce-terms-and-conditions-checkbox-text, .html-checkout-sidebar, .payment_box) { color: var(--cm-text-primary) !important; }
+  & .page-checkout .order-total :is(.amount, bdi, .woocommerce-Price-currencySymbol) { color: var(--cm-accent-primary) !important; }
+  & .page-checkout :is(a.showlogin, a.showcoupon, a.woocommerce-terms-and-conditions-link, .woocommerce-privacy-policy-link) { color: var(--cm-accent-primary) !important; text-decoration: underline; }
+  & .page-checkout :is(table.cart tbody tr, table.cart tbody td, .product-name a) { background: transparent !important; }
+  & .page-checkout :is(.cart-collaterals, .message-wrapper, form.checkout_coupon, form.woocommerce-form-login) { background: var(--cm-bg-card) !important; border-color: var(--cm-border-color) !important; }
+  & .page-checkout :is(table, th, td, tr, .wc_payment_method, .woocommerce-billing-fields, .is-divider) { border-color: var(--cm-border-color) !important; }
+  & .page-checkout :is(input.input-text, textarea, select, .select2-selection) { background-color: var(--cm-bg-input) !important; border-color: var(--cm-border-color) !important; color: var(--cm-text-primary) !important; }
+  & .page-checkout .fl-is-active > .fl-label { color: var(--cm-text-muted) !important; }
+  & .page-checkout .payment_box { background: transparent !important; }
+  & .page-checkout :is(button[name="apply_coupon"], .coupon button) { background: var(--cm-bg-card-hover) !important; color: var(--cm-text-primary) !important; }
+  & .page-checkout :is(a.checkout-button.button, #place_order) { background: var(--cm-acao) !important; border-color: var(--cm-acao) !important; color: var(--cm-acao-texto) !important; }
+  & .checkout-breadcrumbs .current .breadcrumb-step { background: var(--cm-acao) !important; color: var(--cm-acao-texto) !important; }
 }

@@ -101,7 +101,7 @@ $paged = max(1, get_query_var('paged'));
             <div class="cm-search-empty">
                 <i class="ri-search-eye-line" style="font-size: 3rem; color: #64748b; display: block; margin-bottom: 15px;"></i>
                 <p>Nenhum produto encontrado para "<?php echo esc_html($s); ?>".</p>
-                <a href="<?php echo esc_url(wc_get_page_permalink('shop')); ?>" class="cm-btn cm-btn-buy" style="background: #00d284 !important; color: #0c0f17 !important;">
+                <a href="<?php echo esc_url(wc_get_page_permalink('shop')); ?>" class="cm-btn cm-btn-buy" style="background: var(--cm-acao) !important; color: var(--cm-acao-texto) !important;">
                     Ver catálogo da loja
                 </a>
             </div>
