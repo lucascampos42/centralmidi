@@ -161,7 +161,7 @@ function enqueue_child_theme_style_and_scripts() {
     wp_enqueue_style('centralmidi-player-style', $theme_uri . '/assets/css/player.css', array(), filemtime($theme_dir . '/assets/css/player.css'));
 
     // O carrinho vem primeiro: o player e a lista usam window.cmidiCarrinho.
-    foreach (array('carrinho' => array('jquery'), 'player' => array(), 'busca' => array(), 'lista' => array(), 'interface' => array(), 'navegacao' => array()) as $nome => $deps) {
+    foreach (array('carrinho' => array('jquery'), 'onda' => array(), 'player' => array('cmidi-onda'), 'busca' => array(), 'lista' => array(), 'interface' => array(), 'navegacao' => array()) as $nome => $deps) {
         cmidi_enqueue_script($nome, $deps);
     }
 
@@ -652,42 +652,39 @@ if (!function_exists('f_midis_por_genero')) {
 add_action('wp_footer', 'cmidi_global_audio_player');
 function cmidi_global_audio_player() {
     ?>
-    <!-- Global Fixed Audio Player Bar -->
-    <div id="cm-global-player" class="cm-player-bar hidden">
-        <!-- Gaveta Retrátil de Playlist / Fila de Reprodução -->
+    <!-- Player de demonstrações: barra no rodapé; no celular também abre em tela cheia -->
+    <div id="cm-global-player" class="cm-player-bar hidden" role="region" aria-label="Player de demonstrações">
         <div id="cm-playlist-drawer" class="cm-playlist-drawer" style="display: none;">
             <div class="cm-playlist-header">
-                <div class="cm-playlist-title-wrap">
-                    <i class="ri-play-list-2-fill"></i>
-                    <h4>Fila de Reprodução (<span id="cm-playlist-count">0</span>)</h4>
-                </div>
-                <button type="button" id="cm-btn-close-playlist" class="cm-btn-icon" aria-label="Fechar lista">
+                <strong>Fila de reprodução (<span id="cm-playlist-count">0</span>)</strong>
+                <button type="button" id="cm-btn-close-playlist" class="cm-player-btn" title="Fechar fila" aria-label="Fechar fila">
                     <i class="ri-close-line"></i>
                 </button>
             </div>
-            <div id="cm-playlist-items" class="cm-playlist-items">
-                <!-- Itens da fila gerados via JavaScript -->
-            </div>
+            <div id="cm-playlist-items" class="cm-playlist-items"></div>
         </div>
 
-        <div class="cm-container cm-player-inner">
-            <!-- Esquerda: Info da Faixa e Capa -->
+        <div class="cm-player-inner">
+            <button type="button" id="cm-btn-reduzir" class="cm-player-btn" title="Reduzir player" aria-label="Reduzir player">
+                <i class="ri-arrow-down-s-line"></i>
+            </button>
+
             <div class="cm-player-track-info">
-                <div class="cm-player-cover" id="cm-player-cover">
-                    <img id="cm-player-thumb-img" src="" alt="" style="display: none;">
-                    <div class="cm-player-thumb-placeholder" id="cm-player-thumb-placeholder">
-                        <i class="ri-disc-line ri-spin"></i>
-                    </div>
-                </div>
+                <button type="button" class="cm-player-cover" id="cm-player-cover" aria-label="Abrir a música">
+                    <img id="cm-player-thumb-img" src="data:," alt="" style="display: none;">
+                    <span class="cm-player-thumb-placeholder" id="cm-player-thumb-placeholder"><i class="ri-disc-line"></i></span>
+                </button>
                 <div class="cm-player-details">
-                    <div class="cm-player-title" id="cm-player-title">Nenhuma faixa selecionada</div>
-                    <div class="cm-player-artist" id="cm-player-artist">-</div>
+                    <a class="cm-player-title" id="cm-player-title">Nenhuma faixa selecionada</a>
+                    <div class="cm-player-artist" id="cm-player-artist"></div>
                 </div>
             </div>
 
-            <!-- Centro: Controles e Timeline -->
             <div class="cm-player-controls-center">
                 <div class="cm-player-buttons">
+                    <button type="button" class="cm-player-btn" id="cm-btn-repetir" title="Repetir a música" aria-label="Repetir a música" aria-pressed="false">
+                        <i class="ri-repeat-one-line"></i>
+                    </button>
                     <button type="button" class="cm-player-btn" id="cm-btn-prev" title="Faixa anterior" aria-label="Faixa anterior">
                         <i class="ri-skip-back-fill"></i>
                     </button>
@@ -703,31 +700,34 @@ function cmidi_global_audio_player() {
                 </div>
                 <div class="cm-player-timeline">
                     <span class="cm-time" id="cm-current-time">00:00</span>
-                    <div class="cm-progress-container" id="cm-progress-bar">
-                        <div class="cm-progress-fill" id="cm-progress-fill"></div>
+                    <div class="cm-progress-container" id="cm-progress-container">
+                        <svg class="cm-onda" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+                            <path class="cm-onda-fundo"></path>
+                            <path class="cm-onda-tocada"></path>
+                        </svg>
+                        <input type="range" id="cm-progress-bar" class="cm-player-range" min="0" max="0" step="0.1" value="0" aria-label="Posição da música">
+                        <span id="cm-progress-dica" class="cm-progress-dica" aria-hidden="true" hidden></span>
                     </div>
                     <span class="cm-time" id="cm-duration-time">00:00</span>
                 </div>
             </div>
 
-            <!-- Direita: Ações, Volume, Playlist e Fechar -->
             <div class="cm-player-actions">
-                <a id="cm-player-buy-link" href="#" class="cm-btn cm-btn-primary cm-player-buy add_to_cart_button ajax_add_to_cart" hidden>
+                <span id="cm-player-price" class="cm-player-price"></span>
+                <a id="cm-player-buy-link" href="#" class="cm-player-buy add_to_cart_button ajax_add_to_cart" data-com-icone hidden>
                     <i class="ri-shopping-cart-line"></i> <span>Comprar</span>
                 </a>
-
-                <button type="button" id="cm-btn-toggle-playlist" class="cm-player-btn cm-btn-playlist-toggle" title="Ver fila de reprodução" aria-label="Ver fila de reprodução">
+                <button type="button" id="cm-btn-toggle-playlist" class="cm-player-btn" title="Fila de reprodução" aria-label="Fila de reprodução" aria-expanded="false" aria-controls="cm-playlist-drawer">
                     <i class="ri-play-list-line"></i>
-                    <span id="cm-playlist-badge" class="cm-playlist-badge" style="display: none;">0</span>
+                    <span id="cm-playlist-badge" class="cm-playlist-badge" hidden>0</span>
                 </button>
-
                 <div class="cm-volume-wrapper">
-                    <i class="ri-volume-up-line" id="cm-volume-icon"></i>
-                    <label class="cm-visually-hidden" for="cm-volume-slider">Volume</label>
-                    <input type="range" min="0" max="1" step="0.05" value="0.8" id="cm-volume-slider" class="cm-volume-slider">
+                    <button type="button" id="cm-btn-mudo" class="cm-player-btn" title="Silenciar" aria-label="Silenciar" aria-pressed="false">
+                        <i class="ri-volume-up-line" id="cm-volume-icon"></i>
+                    </button>
+                    <input type="range" min="0" max="1" step="0.05" value="0.8" id="cm-volume-slider" class="cm-player-range" aria-label="Volume">
                 </div>
-
-                <button type="button" id="cm-btn-close-player" class="cm-btn-icon" title="Fechar Player" aria-label="Fechar player">
+                <button type="button" id="cm-btn-close-player" class="cm-player-btn" title="Fechar player" aria-label="Fechar player">
                     <i class="ri-close-line"></i>
                 </button>
             </div>

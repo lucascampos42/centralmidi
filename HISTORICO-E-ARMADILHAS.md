@@ -787,6 +787,13 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - O PHP do painel saiu do `functions.php` para `inc/cmidi-painel.php`.
 - Música contínua: com a demo tocando, `navegacao.js` troca só o `<main>` e dispara
   `cmidi:pagina`. Carrinho, checkout, conta e painel sempre recarregam.
+- `onda.js` desenha o volume na linha do tempo (player e painel); no celular só baixa a
+  demo para isso na tela cheia.
+- **Armadilha ao publicar:** o PHP antigo fica alguns segundos no opcache. Subir o PHP
+  antes, esperar e só então subir o JS que depende do HTML novo.
+- Player refeito: barra no computador; até 960px, barra pequena que abre em
+  tela cheia (`.is-cheio`). O volume some no celular porque o iPhone não deixa o
+  site controlar. Botão de compra só com ícone usa `data-com-icone`.
 
 **Armadilha:** JS que depende do conteúdo do `<main>` precisa se religar em
 `cmidi:pagina` (ou ouvir no `document`); só o `DOMContentLoaded` não basta.

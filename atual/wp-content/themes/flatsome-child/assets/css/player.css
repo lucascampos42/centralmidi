@@ -58,900 +58,364 @@
 
 
 /* ==========================================================================
-   2. ESTRUTURA PRINCIPAL DA BARRA FIXA (Desktop Bar)
+   2. PLAYER
+   Computador: uma linha no rodapé. Até 960px: barra pequena que abre em tela
+   cheia (.is-cheio). As cores vêm do tema claro/escuro.
    ========================================================================== */
-
-/**
- * Container principal do Player fixado no rodapé da viewport
- * Efeito Glassmorphism com backdrop blur e sombra superior
- */
-.cm-player-bar {
-    position: fixed !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    background: rgba(10, 16, 26, 0.95) !important;
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6) !important;
-    z-index: 9999 !important;
-    padding: 10px 0 !important;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease !important;
-    transform: translateY(0);
-    opacity: 1;
+#cm-global-player {
+    --cm-progresso: 0%;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 99990;
+    background: var(--cm-bg-card);
+    color: var(--cm-text-primary);
+    border-top: 1px solid var(--cm-border-color);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, .18);
+    transition: transform .25s ease, visibility .25s;
 }
 
-/* Linha de progresso sutil no topo do player (estilo Spotify/SoundCloud) */
-.cm-player-bar::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.08);
-    pointer-events: none;
-    z-index: 10;
+#cm-global-player.hidden {
+    display: block !important;
+    transform: translateY(110%);
+    visibility: hidden;
 }
 
-/* Estado oculto: recolhido abaixo da tela */
-.cm-player-bar.hidden {
-    transform: translateY(110%) !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
+#cm-global-player [hidden] { display: none; }
+
+#cm-global-player .cm-player-inner {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) auto;
+    align-items: center;
+    gap: 28px;
+    min-height: 76px;
+    padding: 8px max(var(--cm-margem, 20px), calc((100% - var(--cm-largura, 1280px)) / 2));
 }
 
-/**
- * Grid interno de 3 colunas:
- * [Info da Faixa (280px)] [Controles + Timeline (1fr)] [Ações + Volume (340px)]
- */
-.cm-player-inner {
-    display: grid !important;
-    grid-template-columns: 280px 1fr 340px !important;
-    align-items: center !important;
-    gap: 20px !important;
-    max-width: 1560px !important;
-    margin: 0 auto !important;
-    padding: 0 20px !important;
-    box-sizing: border-box !important;
-}
-
-
-/* ==========================================================================
-   3. INFORMAÇÕES DA FAIXA (Capa, Título e Artista)
-   ========================================================================== */
-
-.cm-player-track-info {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    overflow: hidden !important;
-}
-
-/* Thumbnail da capa do produto / artista */
-.cm-player-cover {
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
-    min-height: 48px !important;
-    border-radius: 10px !important;
-    overflow: hidden !important;
-    background: #060b12 !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.cm-player-cover img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-}
-
-/* Ícone de disco girando quando não há thumbnail */
-.cm-player-thumb-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
+/* Botões */
+#cm-global-player .cm-player-btn {
+    position: relative;
+    flex: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #00dfa0;
-    font-size: 24px;
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--cm-text-muted);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+}
+#cm-global-player .cm-player-btn i { font-size: inherit; line-height: 1; }
+#cm-global-player .cm-player-btn[aria-pressed="true"],
+#cm-global-player .cm-player-btn[aria-expanded="true"] { color: var(--cm-acao); background: var(--cm-accent-primary-subtle); }
+#cm-global-player .cm-btn-play-pause {
+    width: 46px;
+    height: 46px;
+    background: var(--cm-acao);
+    color: var(--cm-acao-texto);
+    font-size: 1.6rem;
+}
+@media (hover: hover) {
+    #cm-global-player .cm-player-btn:hover { background: var(--cm-bg-card-hover); color: var(--cm-text-primary); }
+    #cm-global-player .cm-btn-play-pause:hover { background: var(--cm-acao-hover); color: var(--cm-acao-texto); }
+    #cm-global-player a.cm-player-title:hover { color: var(--cm-acao); }
+}
+#cm-global-player :is(button, a, input):focus-visible { outline: 2px solid var(--cm-acao); outline-offset: 2px; }
+#cm-btn-reduzir.cm-player-btn { display: none; }
+
+/* Música */
+#cm-global-player .cm-player-track-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#cm-global-player .cm-player-cover {
+    flex: none;
+    display: block;
+    width: 52px;
+    height: 52px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--cm-bg-card-hover);
+    color: var(--cm-acao);
+    cursor: pointer;
+}
+#cm-global-player .cm-player-cover img { width: 100%; height: 100%; object-fit: cover; }
+.cm-player-thumb-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 1.6rem; }
+.is-tocando .cm-player-thumb-placeholder i { animation: cm-disco 4s linear infinite; }
+@keyframes cm-disco { to { transform: rotate(1turn); } }
+.cm-player-details { min-width: 0; }
+#cm-global-player :is(.cm-player-title, .cm-player-artist) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.35;
+}
+#cm-global-player .cm-player-title { color: var(--cm-text-primary); font-size: .95rem; font-weight: 700; }
+#cm-global-player .cm-player-artist { color: var(--cm-text-muted); font-size: .8rem; }
+
+/* Controles e progresso */
+.cm-player-controls-center { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.cm-player-buttons { flex: none; display: flex; align-items: center; gap: 4px; }
+.cm-player-timeline { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cm-time { flex: none; min-width: 38px; color: var(--cm-text-muted); font-size: .78rem; font-variant-numeric: tabular-nums; text-align: center; }
+.cm-progress-container { position: relative; flex: 1; min-width: 0; display: flex; }
+.cm-progress-dica {
+    position: absolute;
+    bottom: 100%;
+    transform: translateX(-50%);
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--cm-text-primary);
+    color: var(--cm-bg-card);
+    font-size: .74rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
 }
 
-.cm-player-details {
-    overflow: hidden !important;
-    min-width: 0 !important;
+/* Trilho de 5px com área de toque de 24px */
+#cm-global-player .cm-player-range {
+    --cm-trilho: linear-gradient(to right, var(--cm-acao) var(--cm-valor, 0%), var(--cm-border-color) var(--cm-valor, 0%));
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: var(--cm-trilho) center / 100% 5px no-repeat;
+    cursor: pointer;
+    touch-action: none;
 }
-
-.cm-player-title {
-    font-weight: 700 !important;
-    font-size: 0.92rem !important;
-    color: #f1f5f9 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    line-height: 1.3 !important;
+#cm-global-player .cm-player-range::-webkit-slider-runnable-track { background: none; }
+#cm-global-player .cm-player-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cm-acao);
 }
+#cm-global-player .cm-player-range::-moz-range-track { background: none; }
+#cm-global-player .cm-player-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--cm-acao); }
 
-.cm-player-artist {
-    font-size: 0.8rem !important;
-    color: #00cfff !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    font-weight: 600 !important;
-    margin-top: 2px !important;
+/* Gráfico do volume na linha do tempo; sem ele fica o trilho comum. */
+.cm-progress-container { --cm-altura-onda: 40px; }
+.cm-onda { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cm-onda-fundo { fill: var(--cm-text-faint); opacity: .5; }
+.cm-onda-tocada { fill: var(--cm-acao); transform-box: view-box; clip-path: inset(0 calc(100% - var(--cm-valor, 0%)) 0 0); }
+.cm-progress-container[data-onda] { height: var(--cm-altura-onda); }
+.cm-progress-container[data-onda] .cm-onda { display: block; }
+#cm-global-player .cm-progress-container[data-onda] .cm-player-range { height: 100%; opacity: 0; }
+.cm-progress-container[data-onda]:has(:focus-visible) { outline: 2px solid var(--cm-acao); outline-offset: 3px; border-radius: 4px; }
+
+/* Compra, fila e volume */
+.cm-player-actions { display: flex; align-items: center; gap: 8px; }
+.cm-player-price { color: var(--cm-text-primary); font-size: .95rem; font-weight: 700; white-space: nowrap; }
+#cm-global-player .cm-player-buy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    margin: 0 4px;
+    padding: 0 16px;
+    border: 1px solid var(--cm-acao) !important;
+    border-radius: 8px;
+    background: var(--cm-acao) !important;
+    color: var(--cm-acao-texto) !important;
+    font-size: .88rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
 }
-
-
-/* ==========================================================================
-   4. CONTROLES CENTRAIS E TIMELINE (Play/Pause, Progresso)
-   ========================================================================== */
-
-.cm-player-controls-center {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    gap: 6px !important;
-    width: 100% !important;
-}
-
-.cm-player-buttons {
-    display: flex !important;
-    align-items: center !important;
-    gap: 14px !important;
-}
-
-/* Botões padrão circulares transparentes */
-.cm-player-btn {
-    background: transparent !important;
-    border: none !important;
-    color: #94a3b8 !important;
-    font-size: 1.25rem !important;
-    cursor: pointer !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 6px !important;
-    border-radius: 50% !important;
-    transition: all 0.2s ease !important;
-    line-height: 1 !important;
-}
-
-.cm-player-btn:hover {
-    color: #ffffff !important;
-    transform: scale(1.1);
-}
-
-/* Botão principal de Play / Pause destacado */
-.cm-btn-play-pause {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
-    max-width: 44px !important;
-    max-height: 44px !important;
-    aspect-ratio: 1 / 1 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background: #00dfa0 !important;
-    color: #06130f !important;
-    border-radius: 50% !important;
-    font-size: 1.4rem !important;
-    box-shadow: 0 0 16px rgba(0, 223, 160, 0.4) !important;
-    flex-shrink: 0 !important;
-    box-sizing: border-box !important;
-}
-
-.cm-btn-play-pause i {
-    font-size: 1.4rem !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    display: inline-block !important;
-}
-
-.cm-btn-play-pause .ri-play-fill {
-    margin-left: 2px !important;
-}
-
-.cm-btn-play-pause:hover {
-    background: #05f2ab !important;
-    transform: scale(1.08) !important;
-    box-shadow: 0 0 24px rgba(0, 223, 160, 0.6) !important;
-    color: #06130f !important;
-}
-
-/* Linha do tempo: Tempo decorrido + Barra clicável + Tempo total */
-.cm-player-timeline {
-    width: 100% !important;
-    max-width: 540px !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-}
-
-.cm-time {
-    font-family: monospace, sans-serif !important;
-    font-size: 0.76rem !important;
-    color: #94a3b8 !important;
-    width: 36px !important;
-    text-align: center !important;
-}
-
-.cm-progress-container {
-    flex: 1 !important;
-    height: 6px !important;
-    background: rgba(255, 255, 255, 0.12) !important;
-    border-radius: 9999px !important;
-    cursor: pointer !important;
-    position: relative !important;
-    overflow: hidden !important;
-    transition: height 0.15s ease !important;
-}
-
-.cm-progress-container:hover {
-    height: 8px !important;
-}
-
-.cm-progress-fill {
-    width: 0% !important;
-    height: 100% !important;
-    background: linear-gradient(90deg, #00dfa0, #00cfff) !important;
-    border-radius: 9999px !important;
-    pointer-events: none !important;
-    transition: width 0.1s linear !important;
-}
-
-
-/* ==========================================================================
-   5. AÇÕES À DIREITA (Comprar, Playlist Toggle, Volume, Fechar)
-   ========================================================================== */
-
-.cm-player-actions {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 12px !important;
-}
-
-/* Botão Comprar / Adicionar ao Carrinho */
-.cm-player-buy {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 7px !important;
-    background: #00dfa0 !important;
-    color: #06130f !important;
-    font-weight: 800 !important;
-    font-size: 0.85rem !important;
-    height: 38px !important;
-    padding: 0 16px !important;
-    border-radius: 9999px !important;
-    text-decoration: none !important;
-    transition: all 0.2s ease !important;
-    line-height: 1 !important;
-    border: none !important;
-    white-space: nowrap !important;
-    box-sizing: border-box !important;
-    box-shadow: 0 4px 14px rgba(0, 223, 160, 0.35) !important;
-}
-
-.cm-player-buy i {
-    font-size: 1rem !important;
-    line-height: 1 !important;
-    display: inline-block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.cm-player-buy span {
-    line-height: 1 !important;
-    display: inline-block !important;
-}
-
-.cm-player-buy:hover {
-    background: #05f2ab !important;
-    transform: translateY(-1px) !important;
-    color: #06130f !important;
-    box-shadow: 0 6px 18px rgba(0, 223, 160, 0.5) !important;
-}
-
-/* Estado de produto já presente no carrinho */
-.cm-player-buy.in-cart-button {
-    background: #1e293b !important;
-    border: 1px solid rgba(0, 223, 160, 0.4) !important;
-    color: #00dfa0 !important;
-    box-shadow: none !important;
-}
-
-/* Botão Toggle da Gaveta de Playlist */
-.cm-btn-playlist-toggle {
-    position: relative !important;
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    min-height: 38px !important;
-    max-width: 38px !important;
-    max-height: 38px !important;
-    aspect-ratio: 1 / 1 !important;
-    border-radius: 50% !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    font-size: 1.25rem !important;
-    color: #94a3b8 !important;
-    background: rgba(255, 255, 255, 0.05) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    transition: all 0.2s ease !important;
-    box-sizing: border-box !important;
-}
-
-.cm-btn-playlist-toggle i {
-    font-size: 1.25rem !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    display: inline-block !important;
-}
-
-.cm-btn-playlist-toggle:hover {
-    color: #00dfa0 !important;
-    background: rgba(0, 223, 160, 0.1) !important;
-    border-color: rgba(0, 223, 160, 0.3) !important;
-}
-
-/* Badge com quantidade de faixas na fila */
+#cm-global-player .cm-player-buy[hidden] { display: none; }
+#cm-global-player .cm-player-buy.in-cart-button { background: transparent !important; color: var(--cm-acao) !important; }
+#cm-global-player .cm-player-buy.loading { opacity: .6; pointer-events: none; }
+#cm-global-player .added_to_cart { display: none; }
 .cm-playlist-badge {
-    position: absolute !important;
-    top: -3px !important;
-    right: -3px !important;
-    background: #00dfa0 !important;
-    color: #06130f !important;
-    font-size: 10px !important;
-    font-weight: 800 !important;
-    min-width: 16px !important;
-    height: 16px !important;
-    border-radius: 9999px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 4px !important;
-    line-height: 1 !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--cm-acao);
+    color: var(--cm-acao-texto);
+    font-size: .66rem;
+    font-weight: 700;
+    line-height: 18px;
 }
+.cm-volume-wrapper { display: flex; align-items: center; gap: 4px; width: 130px; }
 
-/* Slider de Volume */
-.cm-volume-wrapper {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    color: #94a3b8 !important;
+/* Fila */
+.cm-playlist-drawer {
+    position: absolute;
+    right: max(var(--cm-margem, 20px), calc((100% - var(--cm-largura, 1280px)) / 2));
+    bottom: calc(100% + 10px);
+    flex-direction: column;
+    width: 420px;
+    max-height: min(520px, calc(100vh - 200px));
+    overflow: hidden;
+    border: 1px solid var(--cm-border-color);
+    border-radius: 14px;
+    background: var(--cm-bg-card);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, .3);
 }
-
-.cm-volume-wrapper i {
-    font-size: 1.2rem !important;
+.cm-playlist-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 6px 16px;
+    border-bottom: 1px solid var(--cm-border-color);
+    font-size: .92rem;
 }
-
-.cm-volume-slider {
-    width: 80px !important;
-    accent-color: #00dfa0 !important;
-    cursor: pointer !important;
-    height: 4px !important;
-    vertical-align: middle !important;
+.cm-playlist-items { overflow-y: auto; overscroll-behavior: contain; padding: 6px; touch-action: pan-y; }
+.cm-playlist-item { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 0; border-radius: 8px; cursor: pointer; }
+.cm-playlist-item.active { background: var(--cm-accent-primary-subtle); }
+@media (hover: hover) { .cm-playlist-item:not(.active):hover { background: var(--cm-bg-card-hover); } }
+.cm-playlist-item-idx { flex: none; width: 34px; color: var(--cm-text-muted); font-size: .78rem; text-align: center; }
+#cm-global-player .cm-playlist-item-info {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
 }
+.cm-playlist-item-info span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+.cm-playlist-item-title { font-size: .88rem; font-weight: 600; }
+.cm-playlist-item-artist { color: var(--cm-text-muted); font-size: .76rem; }
+.cm-playlist-item.active :is(.cm-playlist-item-title, .cm-playlist-item-idx) { color: var(--cm-acao); }
+/* Na fila e na barra pequena a compra é só o ícone; o texto fica para o leitor de tela. */
+#cm-global-player .cm-playlist-item .cm-player-buy { width: 40px; margin: 0; padding: 0; background: transparent !important; border-color: transparent !important; color: var(--cm-acao) !important; font-size: 1.15rem; }
 
-/* Botão Fechar Player */
-.cm-btn-icon {
-    background: transparent !important;
-    border: none !important;
-    color: #64748b !important;
-    font-size: 1.3rem !important;
-    cursor: pointer !important;
-    padding: 6px !important;
-    border-radius: 50% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    transition: all 0.2s ease !important;
-}
-
-.cm-btn-icon:hover {
-    color: #f87171 !important;
-    transform: scale(1.1) !important;
-}
-
-/* Utilitário de acessibilidade para leitores de tela */
-.cm-visually-hidden {
+.cm-visually-hidden,
+.cm-playlist-item .cm-player-buy span {
     position: absolute !important;
     width: 1px !important;
     height: 1px !important;
-    padding: 0 !important;
-    margin: -1px !important;
     overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    border: 0 !important;
-}
-
-
-/* ==========================================================================
-   6. GAVETA RETRÁTIL DE PLAYLIST (Slide-up Drawer)
-   ========================================================================== */
-
-/**
- * Painel suspenso que se abre acima da barra do player exibindo a fila
- */
-.cm-playlist-drawer {
-    display: none !important;
-    position: absolute !important;
-    bottom: 100% !important;
-    right: 20px !important;
-    width: 380px !important;
-    max-height: 480px !important;
-    background: rgba(14, 21, 33, 0.98) !important;
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-bottom: none !important;
-    border-radius: 20px 20px 0 0 !important;
-    box-shadow: 0 -15px 40px rgba(0, 0, 0, 0.6) !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-    z-index: 9998 !important;
-}
-
-.cm-playlist-drawer.is-open {
-    display: flex !important;
-    animation: cmSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
-@keyframes cmSlideUp {
-    from {
-        opacity: 0;
-        transform: translateY(16px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.cm-playlist-header {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 16px 20px !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-    background: rgba(0, 0, 0, 0.2) !important;
-}
-
-.cm-playlist-title-wrap {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    color: #00dfa0 !important;
-}
-
-.cm-playlist-title-wrap h4 {
-    margin: 0 !important;
-    font-size: 0.95rem !important;
-    font-weight: 700 !important;
-    color: #f1f5f9 !important;
-}
-
-.cm-playlist-items {
-    overflow-y: auto !important;
-    padding: 10px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 4px !important;
-    max-height: 400px !important;
-}
-
-.cm-playlist-items::-webkit-scrollbar {
-    width: 6px;
-}
-.cm-playlist-items::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 9999px;
-}
-
-/* Cada faixa individual dentro da gaveta */
-.cm-playlist-item {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 10px 14px !important;
-    border-radius: 12px !important;
-    cursor: pointer !important;
-    transition: all 0.2s ease !important;
-    background: transparent !important;
-}
-
-.cm-playlist-item:hover {
-    background: rgba(255, 255, 255, 0.06) !important;
-}
-
-.cm-playlist-item.active {
-    background: rgba(0, 223, 160, 0.12) !important;
-    border: 1px solid rgba(0, 223, 160, 0.3) !important;
-}
-
-.cm-playlist-item-idx {
-    font-size: 0.8rem !important;
-    font-weight: 700 !important;
-    color: #64748b !important;
-    width: 20px !important;
-    text-align: center !important;
-}
-
-.cm-playlist-item.active .cm-playlist-item-idx {
-    color: #00dfa0 !important;
-}
-
-.cm-playlist-item-info {
-    flex: 1 !important;
-    min-width: 0 !important;
-}
-
-.cm-playlist-item-title {
-    font-size: 0.86rem !important;
-    font-weight: 600 !important;
-    color: #f1f5f9 !important;
+    clip-path: inset(50%) !important;
     white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
 }
 
-.cm-playlist-item.active .cm-playlist-item-title {
-    color: #00dfa0 !important;
-    font-weight: 700 !important;
+/* Botões flutuantes sobem com a barra */
+body.cm-player-active .cmidi-whatsapp-float { bottom: 96px !important; }
+body.cm-player-active #top-link.back-to-top { bottom: 165px !important; }
+
+/* Até telas médias a linha do tempo fica embaixo dos botões, para o gráfico ter largura. */
+@media (min-width: 961px) and (max-width: 1600px) {
+    .cm-player-controls-center { flex-direction: column; gap: 2px; }
+    .cm-player-timeline { width: 100%; }
+    .cm-progress-container { --cm-altura-onda: 28px; }
+    #cm-global-player .cm-player-inner { min-height: 90px; }
+    #cm-global-player .cm-player-buttons .cm-btn-play-pause { width: 42px; height: 42px; }
+}
+@media (min-width: 961px) and (max-width: 1240px) {
+    #cm-global-player .cm-player-inner { gap: 18px; }
+    #cm-global-player .cm-player-price { display: none; }
 }
 
-.cm-playlist-item-artist {
-    font-size: 0.74rem !important;
-    color: #94a3b8 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-}
-
-.cm-playlist-item-icon {
-    font-size: 1.1rem !important;
-    color: #00dfa0 !important;
-    opacity: 0;
-    transition: opacity 0.2s ease !important;
-}
-
-.cm-playlist-item.active .cm-playlist-item-icon {
-    opacity: 1 !important;
-}
-
-
-/* ==========================================================================
-   7. AJUSTES GLOBAIS DE PÁGINA (WhatsApp Float & Back-to-Top Clearance)
-   ========================================================================== */
-
-/**
- * Garante que botões flutuantes globais (como WhatsApp e Voltar ao Topo)
- * não sejam cobertos pelo player fixo quando este estiver visível.
- */
-body.cm-player-active .cmidi-whatsapp-float
-,
-body:has(#cm-global-player:not(.hidden)) .cmidi-whatsapp-float
-{
-    bottom: 96px !important;
-}
-body.cm-player-active #top-link.back-to-top
-,
-body:has(#cm-global-player:not(.hidden)) #top-link.back-to-top
-{
-    bottom: 165px !important;
-}
-
-
-/* ==========================================================================
-   8. RESPONSIVIDADE MOBILE & TABLET
-   ========================================================================== */
-
-/* Tablet & Mobile (<= 960px): Barra flutuante tipo pill compacta */
 @media (max-width: 960px) {
-    .cm-player-bar {
-        left: 10px !important;
-        right: 10px !important;
-        bottom: 12px !important;
-        border-radius: 16px !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        background: rgba(13, 20, 32, 0.96) !important;
-        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65), 0 0 20px rgba(0, 223, 160, 0.15) !important;
-        padding: 8px 12px !important;
-        backdrop-filter: blur(24px) !important;
-        -webkit-backdrop-filter: blur(24px) !important;
-    }
+    .cm-volume-wrapper { display: none; }
 
-    .cm-player-inner {
+    /* Barra pequena */
+    #cm-global-player:not(.is-cheio) {
+        inset: auto 8px calc(8px + env(safe-area-inset-bottom));
+        overflow: hidden;
+        border: 1px solid var(--cm-border-color);
+        border-radius: 12px;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, .3);
+        touch-action: none;
+        cursor: pointer;
+    }
+    #cm-global-player:not(.is-cheio)::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: var(--cm-progresso);
+        height: 3px;
+        background: var(--cm-acao);
+    }
+    #cm-global-player:not(.is-cheio) .cm-player-inner { display: flex; gap: 4px; min-height: 60px; padding: 8px; }
+    #cm-global-player:not(.is-cheio) .cm-player-track-info { flex: 1; gap: 10px; }
+    #cm-global-player:not(.is-cheio) .cm-player-cover { width: 44px; height: 44px; }
+    #cm-global-player:not(.is-cheio) .cm-btn-play-pause { width: 44px; height: 44px; }
+    #cm-global-player:not(.is-cheio) :is(#cm-btn-repetir, #cm-btn-prev, #cm-btn-stop, .cm-player-timeline, .cm-player-price, #cm-btn-toggle-playlist, #cm-btn-close-player) { display: none; }
+    #cm-global-player:not(.is-cheio) .cm-player-buy { width: 44px; min-height: 44px; margin: 0; padding: 0; font-size: 1.15rem; }
+    #cm-global-player:not(.is-cheio) .cm-player-buy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    /* Tela cheia */
+    html.cm-player-aberto { overflow: hidden; }
+    #cm-global-player.is-cheio { inset: 0; border: 0; touch-action: none; animation: cm-player-sobe .25s ease; }
+    .is-cheio .cm-player-inner {
         display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 10px !important;
-        padding: 0 !important;
-        position: relative !important;
+        flex-direction: column;
+        justify-content: center;
+        gap: clamp(16px, 4vh, 36px) !important;
+        height: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        padding: calc(64px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)) !important;
     }
+    .is-cheio .cm-player-inner > * { width: 100%; }
+    #cm-global-player.is-cheio #cm-btn-reduzir { display: inline-flex; position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; width: 44px; height: 44px; font-size: 1.9rem; }
+    #cm-global-player.is-cheio #cm-btn-close-player { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; font-size: 1.6rem; }
+    #cm-global-player.is-cheio .cm-player-track-info { flex-direction: column; gap: 20px; text-align: center; }
+    #cm-global-player.is-cheio .cm-player-cover { width: min(74vw, 38vh, 320px); height: min(74vw, 38vh, 320px); border-radius: 16px; }
+    .is-cheio .cm-player-thumb-placeholder { font-size: 6rem; }
+    .is-cheio .cm-player-details { width: 100%; }
+    #cm-global-player.is-cheio .cm-player-title { font-size: 1.3rem; white-space: normal; }
+    #cm-global-player.is-cheio .cm-player-artist { margin-top: 4px; font-size: 1rem; }
+    .is-cheio .cm-player-controls-center { flex-direction: column-reverse; gap: 16px; }
+    .is-cheio .cm-progress-container { --cm-altura-onda: 64px; }
+    .is-cheio .cm-player-timeline { width: 100%; flex: none; }
+    #cm-global-player.is-cheio .cm-player-range { height: 36px; background-size: 100% 7px; }
+    #cm-global-player.is-cheio .cm-player-range::-webkit-slider-thumb { width: 20px; height: 20px; }
+    #cm-global-player.is-cheio .cm-player-range::-moz-range-thumb { width: 20px; height: 20px; }
+    .is-cheio .cm-player-buttons { justify-content: space-between; width: 100%; max-width: 330px; }
+    #cm-global-player.is-cheio .cm-player-buttons .cm-player-btn { width: 50px; height: 50px; font-size: 1.6rem; }
+    #cm-global-player.is-cheio .cm-player-buttons .cm-btn-play-pause { width: 68px; height: 68px; font-size: 2.2rem; }
+    .is-cheio .cm-player-actions { gap: 12px; }
+    .is-cheio .cm-player-price { font-size: 1.1rem; }
+    #cm-global-player.is-cheio .cm-player-actions > .cm-player-buy { flex: 1; min-height: 50px; margin: 0; font-size: 1rem; }
+    #cm-global-player.is-cheio #cm-btn-toggle-playlist { width: 50px; height: 50px; }
 
-    /* Informações da Faixa */
-    .cm-player-track-info {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
-        gap: 10px !important;
-    }
+    .cm-playlist-drawer { inset: auto 0 0; z-index: 1; width: auto; max-height: 72%; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
 
-    .cm-player-cover {
-        width: 44px !important;
-        height: 44px !important;
-        min-width: 44px !important;
-        min-height: 44px !important;
-        border-radius: 10px !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4) !important;
-    }
+    body.cm-player-active .cmidi-whatsapp-float { bottom: 84px !important; }
+    body.cm-player-active #top-link.back-to-top { bottom: 148px !important; }
+}
+@keyframes cm-player-sobe { from { transform: translateY(100%); } }
 
-    .cm-player-details {
-        min-width: 0 !important;
-        flex: 1 1 auto !important;
-    }
-
-    .cm-player-title {
-        font-size: 0.86rem !important;
-        font-weight: 700 !important;
-        color: #f8fafc !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        margin: 0 !important;
-        line-height: 1.25 !important;
-    }
-
-    .cm-player-artist {
-        font-size: 0.74rem !important;
-        color: #00dfa0 !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        margin-top: 2px !important;
-        font-weight: 600 !important;
-    }
-
-    /* Controles Centrais no Mobile: Botão Play/Pause compacto */
-    .cm-player-controls-center {
-        flex: 0 0 auto !important;
-        width: auto !important;
-        gap: 0 !important;
-    }
-
-    .cm-player-buttons {
-        gap: 4px !important;
-    }
-
-    /* Oculta botões secundários no mobile para limpeza visual */
-    #cm-btn-stop,
-    #cm-btn-prev,
-    #cm-btn-next {
-        display: none !important;
-    }
-
-    /* Botão Play/Pause em destaque circular */
-    .cm-btn-play-pause {
-        width: 44px !important;
-        height: 44px !important;
-        min-width: 44px !important;
-        min-height: 44px !important;
-        max-width: 44px !important;
-        max-height: 44px !important;
-        aspect-ratio: 1 / 1 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        font-size: 1.35rem !important;
-        background: #00dfa0 !important;
-        color: #04120c !important;
-        box-shadow: 0 0 16px rgba(0, 223, 160, 0.5) !important;
-        flex-shrink: 0 !important;
-        border-radius: 50% !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-    }
-
-    /* Linha de progresso no Mobile: barra fina na base inferior da pílula */
-    .cm-player-timeline {
-        position: absolute !important;
-        left: 0 !important;
-        right: 0 !important;
-        bottom: -8px !important;
-        max-width: 100% !important;
-        padding: 0 !important;
-        height: 3px !important;
-        gap: 0 !important;
-    }
-
-    .cm-player-timeline .cm-time {
-        display: none !important;
-    }
-
-    .cm-progress-container {
-        height: 3px !important;
-        border-radius: 0 0 16px 16px !important;
-        background: rgba(255, 255, 255, 0.1) !important;
-    }
-
-    .cm-progress-fill {
-        border-radius: 0 0 16px 16px !important;
-    }
-
-    /* Ações à Direita: Comprar, Playlist e Fechar */
-    .cm-player-actions {
-        flex: 0 0 auto !important;
-        gap: 6px !important;
-    }
-
-    .cm-volume-wrapper {
-        display: none !important;
-    }
-
-    .cm-player-buy {
-        padding: 7px 12px !important;
-        font-size: 0.78rem !important;
-        border-radius: 10px !important;
-        font-weight: 800 !important;
-    }
-
-    .cm-player-buy i {
-        font-size: 0.95rem !important;
-    }
-
-    .cm-btn-playlist-toggle {
-        width: 38px !important;
-        height: 38px !important;
-        min-width: 38px !important;
-        min-height: 38px !important;
-        max-width: 38px !important;
-        max-height: 38px !important;
-        aspect-ratio: 1 / 1 !important;
-        font-size: 1.25rem !important;
-        color: #94a3b8 !important;
-        border-radius: 50% !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-
-    #cm-btn-close-player {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
-        max-width: 34px !important;
-        max-height: 34px !important;
-        aspect-ratio: 1 / 1 !important;
-        font-size: 1.2rem !important;
-        color: #64748b !important;
-        border-radius: 50% !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-
-    /* Gaveta de Playlist no Mobile: largura adaptada */
-    .cm-playlist-drawer {
-        width: calc(100% - 20px) !important;
-        right: 10px !important;
-        left: 10px !important;
-        bottom: 74px !important;
-        border-radius: 18px !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8) !important;
-        max-height: 60vh !important;
-    }
-
-    /* Clearance do WhatsApp no Mobile */
-    body.cm-player-active .cmidi-whatsapp-float
-,
-    body:has(#cm-global-player:not(.hidden)) .cmidi-whatsapp-float
-{
-        bottom: 84px !important;
-    }
-    body.cm-player-active #top-link.back-to-top
-,
-    body:has(#cm-global-player:not(.hidden)) #top-link.back-to-top
-{
-        bottom: 148px !important;
-    }
+/* Celular deitado */
+@media (max-width: 960px) and (max-height: 480px) {
+    .is-cheio .cm-player-inner { gap: 8px !important; padding-top: 12px !important; padding-bottom: 12px !important; }
+    #cm-global-player.is-cheio .cm-player-cover { display: none; }
+    .is-cheio .cm-progress-container { --cm-altura-onda: 36px; }
 }
 
-/* Smartphone intermediário (<= 480px) */
-@media (max-width: 480px) {
-    .cm-player-bar {
-        left: 8px !important;
-        right: 8px !important;
-        bottom: 8px !important;
-        padding: 7px 10px !important;
-    }
-
-    .cm-player-cover {
-        width: 40px !important;
-        height: 40px !important;
-        min-width: 40px !important;
-        min-height: 40px !important;
-    }
-
-    .cm-player-title {
-        font-size: 0.82rem !important;
-    }
-
-    .cm-player-artist {
-        font-size: 0.7rem !important;
-    }
-
-    .cm-player-buy {
-        height: 34px !important;
-        padding: 0 10px !important;
-        font-size: 0.72rem !important;
-        gap: 5px !important;
-        border-radius: 9999px !important;
-    }
-
-    .cm-player-buy span {
-        display: inline !important;
-    }
-
-    .cm-btn-play-pause {
-        width: 40px !important;
-        height: 40px !important;
-        min-width: 40px !important;
-        min-height: 40px !important;
-        max-width: 40px !important;
-        max-height: 40px !important;
-        aspect-ratio: 1 / 1 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        font-size: 1.25rem !important;
-    }
-}
-
-/* Smartphone ultra compacto (<= 360px) */
-@media (max-width: 360px) {
-    .cm-player-buy span {
-        display: none !important;
-    }
-
-    .cm-player-buy {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        max-width: 36px !important;
-        max-height: 36px !important;
-        aspect-ratio: 1 / 1 !important;
-        padding: 0 !important;
-        border-radius: 50% !important;
-        justify-content: center !important;
-    }
-
-    .cm-player-buy i {
-        margin: 0 !important;
-        font-size: 1.05rem !important;
-    }
+@media (prefers-reduced-motion: reduce) {
+    #cm-global-player, #cm-global-player * { animation: none !important; transition: none !important; }
 }
 
 /* Aviso de carregamento ao trocar de página com a música tocando */

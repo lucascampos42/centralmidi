@@ -19,7 +19,8 @@
     botao.classList.toggle('add_to_cart_button', !dentro);
     botao.classList.toggle('ajax_add_to_cart', !dentro);
     botao.href = dentro ? cartUrl : `?add-to-cart=${id}`;
-    if (dentro) botao.textContent = inCartText;
+    if (dentro && 'comIcone' in botao.dataset) botao.innerHTML = `<i class="ri-check-line"></i> <span>${inCartText}</span>`;
+    else if (dentro) botao.textContent = inCartText;
     else botao.innerHTML = conteudoOriginal.get(botao);
   }
 

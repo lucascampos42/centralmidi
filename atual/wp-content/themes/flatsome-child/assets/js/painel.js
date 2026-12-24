@@ -24,27 +24,11 @@ Vue.component('cm-player', {
       audio.currentTime = ponto;
       audio.play().catch(() => {});
     },
-    // Volume real da demo em 200 barras. Se falhar, fica a barra de tempo comum.
+    // Se falhar, fica a barra de tempo comum.
     async desenharOnda(url) {
       this.onda = '';
-      try {
-        const resp = await fetch(url);
-        if (!resp.ok) return;
-        const som = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await resp.arrayBuffer());
-        if (url !== this.faixa.url) return;
-        const dados = som.getChannelData(0);
-        const passo = Math.floor(dados.length / 200);
-        const picos = Array.from({ length: 200 }, (_, i) => {
-          let pico = 0;
-          for (let k = i * passo; k < (i + 1) * passo; k += 8) pico = Math.max(pico, Math.abs(dados[k]));
-          return pico;
-        });
-        const maior = Math.max(...picos) || 1;
-        this.onda = picos.map((p, i) => {
-          const h = Math.max(1, p / maior * 19);
-          return `M${i + .2} ${20 - h}h.6v${2 * h}h-.6z`;
-        }).join('');
-      } catch (e) {}
+      const onda = await window.cmidiOnda(url);
+      if (url === this.faixa.url) this.onda = onda;
     },
     alternar() {
       const audio = this.$refs.audio;

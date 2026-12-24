@@ -1,5 +1,6 @@
 /**
- * Player de demonstrações: barra fixa, fila de reprodução e mini-player do produto.
+ * Player de demonstrações: barra fixa (no celular abre em tela cheia), fila
+ * de reprodução e mini-player do produto.
  */
 (() => {
   'use strict';
@@ -19,7 +20,12 @@
   const itensFila = el('cm-playlist-items');
   const seloFila = el('cm-playlist-badge');
   const progresso = el('cm-progress-bar');
+  const trilho = el('cm-progress-container');
+  const dica = el('cm-progress-dica');
   const volume = el('cm-volume-slider');
+  const repetir = el('cm-btn-repetir');
+  const mudo = el('cm-btn-mudo');
+  const celular = matchMedia('(max-width: 960px)');
 
   const CHAVE_VOLUME = 'cm-player-volume';
   const CHAVE_ESTADO = 'cm-player-state';
@@ -27,19 +33,25 @@
   let fila = [];
   let posicao = -1;
   let faixa = null;
+  let arrastandoTempo = false;
 
   /* ---------- Faixas ---------- */
 
   // Todo cartão e o botão da página do produto trazem os dados em data-*.
   function lerFaixa(origem) {
     const dados = origem.dataset;
+    const produto = origem.closest('.cm-product-player-box');
+    const preco = produto ? document.querySelector('.cm-buy-price') : origem.querySelector('.cm-musica-preco');
     return {
       audio: dados.audio || '',
       titulo: dados.title || 'Música sem título',
       artista: dados.artist || 'Central MIDI',
       id: dados.id || '',
       capa: origem.querySelector('.cm-musica-capa img')?.src || '',
-      card: origem.closest('.cm-product-player-box') || origem,
+      url: dados.url || (produto ? location.pathname : ''),
+      // Em promoção o último valor é o que vale.
+      preco: [...(preco?.querySelectorAll('.amount') || [])].at(-1)?.textContent.trim() || '',
+      card: produto || origem,
     };
   }
 
@@ -70,6 +82,7 @@
 
   function mostrarTocando(tocando) {
     iconePlay.className = tocando ? 'ri-pause-fill' : 'ri-play-fill';
+    barra.classList.toggle('is-tocando', tocando);
     marcarCartao(faixa?.card, tocando);
   }
 
@@ -80,9 +93,13 @@
     const total = formatarTempo(duration);
     const largura = `${temDuracao ? (currentTime / duration) * 100 : 0}%`;
 
-    el('cm-current-time').textContent = atual;
     el('cm-duration-time').textContent = total;
-    el('cm-progress-fill').style.width = largura;
+    barra.style.setProperty('--cm-progresso', largura);
+    if (!arrastandoTempo) {
+      progresso.max = temDuracao ? duration : 0;
+      progresso.value = currentTime;
+      mostrarPosicao();
+    }
 
     const card = faixa?.card;
     if (!card?.classList.contains('cm-product-player-box')) return;
@@ -97,8 +114,33 @@
     slider.setAttribute('aria-valuetext', `${atual} de ${total}`);
   }
 
+  function mostrarPosicao() {
+    const segundos = progresso.valueAsNumber;
+    const atual = formatarTempo(segundos);
+    el('cm-current-time').textContent = atual;
+    trilho.style.setProperty('--cm-valor', `${(segundos / (Number(progresso.max) || 1)) * 100}%`);
+    progresso.setAttribute('aria-valuetext', `${atual} de ${formatarTempo(audio.duration)}`);
+  }
+
+  // No celular só baixa a demo para desenhar quando a tela cheia mostra a linha do tempo.
+  async function mostrarOnda() {
+    const url = faixa?.audio;
+    if (trilho.dataset.onda === url) return;
+    delete trilho.dataset.onda;
+    if (!url || navigator.connection?.saveData || (celular.matches && !barra.classList.contains('is-cheio'))) return;
+    const onda = await window.cmidiOnda(url);
+    if (!onda || url !== faixa?.audio) return;
+    trilho.querySelectorAll('.cm-onda path').forEach((linha) => linha.setAttribute('d', onda));
+    trilho.dataset.onda = url;
+  }
+
   function mostrarFaixa() {
+    mostrarOnda();
     titulo.textContent = faixa.titulo;
+    titulo.title = faixa.titulo;
+    if (faixa.url) titulo.href = faixa.url;
+    else titulo.removeAttribute('href');
+    el('cm-player-price').textContent = faixa.preco || '';
     artista.textContent = faixa.artista;
     if (faixa.capa) capa.src = faixa.capa;
     capa.style.display = faixa.capa ? 'block' : 'none';
@@ -116,7 +158,7 @@
   function mostrarFila() {
     el('cm-playlist-count').textContent = fila.length;
     seloFila.textContent = fila.length;
-    seloFila.style.display = fila.length ? 'flex' : 'none';
+    seloFila.hidden = !fila.length;
 
     itensFila.replaceChildren(...fila.map((item, indice) => {
       const linha = document.createElement('div');
@@ -125,27 +167,48 @@
       linha.dataset.indice = indice;
       linha.innerHTML = `
         <span class="cm-playlist-item-idx">${indice + 1}</span>
-        <div class="cm-playlist-item-info">
-          <div class="cm-playlist-item-title"></div>
-          <div class="cm-playlist-item-artist"></div>
-        </div>
-        <i class="ri-volume-up-fill cm-playlist-item-icon"></i>`;
+        <button type="button" class="cm-playlist-item-info">
+          <span class="cm-playlist-item-title"></span>
+          <span class="cm-playlist-item-artist"></span>
+        </button>
+        <a class="cm-player-buy add_to_cart_button ajax_add_to_cart" title="Comprar" data-com-icone><i class="ri-shopping-cart-line"></i> <span>Comprar</span></a>
+        <button type="button" class="cm-player-btn cm-playlist-remover" title="Tirar da fila" aria-label="Tirar da fila"><i class="ri-close-line"></i></button>`;
+      const comprarItem = linha.querySelector('.cm-player-buy');
+      comprarItem.hidden = !item.id;
+      comprarItem.dataset.product_id = item.id;
+      window.cmidiCarrinho?.atualizar(comprarItem);
       linha.querySelector('.cm-playlist-item-title').textContent = item.titulo;
       linha.querySelector('.cm-playlist-item-artist').textContent = item.artista;
       return linha;
     }));
-    itensFila.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
   }
 
   function mostrarGaveta(aberta) {
     gaveta.classList.toggle('is-open', aberta);
     gaveta.style.display = aberta ? 'flex' : 'none';
-    if (aberta) mostrarFila();
+    el('cm-btn-toggle-playlist').setAttribute('aria-expanded', aberta);
+    if (!aberta) return;
+    mostrarFila();
+    itensFila.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
   }
 
-  function mostrarVolume(valor) {
+  // Tela cheia do celular.
+  function mostrarCheio(cheio) {
+    if (barra.classList.contains('is-cheio') === cheio) return;
+    barra.classList.toggle('is-cheio', cheio);
+    document.documentElement.classList.toggle('cm-player-aberto', cheio);
+    if (cheio) mostrarOnda();
+    else mostrarGaveta(false);
+    el(cheio ? 'cm-btn-reduzir' : 'cm-player-cover').focus({ preventScroll: true });
+  }
+
+  function mostrarVolume() {
+    const valor = audio.muted ? 0 : audio.volume;
     const nivel = valor === 0 ? 'mute' : valor < 0.5 ? 'down' : 'up';
     el('cm-volume-icon').className = `ri-volume-${nivel}-line`;
+    mudo.setAttribute('aria-pressed', audio.muted);
+    volume.value = valor;
+    volume.style.setProperty('--cm-valor', `${valor * 100}%`);
   }
 
   function avisar(mensagem, tipo = 'info') {
@@ -240,6 +303,11 @@
     avisar(`🎵 Reproduzindo lista com ${lista.length} músicas`);
   }
 
+  function mudarRepetir(ligado) {
+    audio.loop = ligado;
+    repetir.setAttribute('aria-pressed', ligado);
+  }
+
   function parar() {
     audio.pause();
     audio.currentTime = 0;
@@ -266,9 +334,33 @@
 
   function fechar() {
     parar();
+    mostrarCheio(false);
     mostrarGaveta(false);
+    // Sem isto, tocar a mesma música de novo daria som sem mostrar a barra.
+    mostrarTocando(false);
+    faixa = null;
     barra.classList.add('hidden');
     document.body.classList.remove('cm-player-active');
+  }
+
+  function tirarDaFila(indice) {
+    fila.splice(indice, 1);
+    if (!fila.length) {
+      fechar();
+      return;
+    }
+    if (indice === posicao) {
+      const tocava = !audio.paused;
+      tocarDaFila(Math.min(indice, fila.length - 1));
+      if (!tocava) audio.pause();
+      return;
+    }
+    if (indice < posicao) posicao -= 1;
+    mostrarFila();
+  }
+
+  function saltar(segundos) {
+    if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + segundos));
   }
 
   function pularPara(evento, trilho) {
@@ -293,6 +385,7 @@
         posicao: posicao - inicio,
         tempo: audio.currentTime,
         tocando: !audio.paused,
+        repetir: audio.loop,
       }));
     } catch { /* navegador sem armazenamento: só não continua a música */ }
   }
@@ -313,6 +406,7 @@
 
   function retomarEstado(estado) {
     fila = estado.fila;
+    mudarRepetir(!!estado.repetir);
     religarCartoes();
     tocarDaFila(estado.posicao);
     audio.currentTime = estado.tempo || 0;
@@ -340,7 +434,9 @@
     const linha = evento.target.closest('.cm-playlist-item');
     if (!linha) return;
     const indice = Number(linha.dataset.indice);
-    if (indice === posicao) alternar();
+    if (evento.target.closest('.cm-playlist-remover')) tirarDaFila(indice);
+    else if (evento.target.closest('.cm-player-buy')) return; // o WooCommerce cuida da compra
+    else if (indice === posicao) alternar();
     else tocarDaFila(indice);
   });
 
@@ -351,7 +447,93 @@
   el('cm-btn-close-player').addEventListener('click', fechar);
   el('cm-btn-toggle-playlist').addEventListener('click', () => mostrarGaveta(!gaveta.classList.contains('is-open')));
   el('cm-btn-close-playlist').addEventListener('click', () => mostrarGaveta(false));
+  el('cm-btn-reduzir').addEventListener('click', () => mostrarCheio(false));
+  repetir.addEventListener('click', () => mudarRepetir(!audio.loop));
+  mudo.addEventListener('click', () => {
+    audio.muted = !audio.muted;
+    // Volume já estava em zero: tirar do mudo precisa dar som.
+    if (!audio.muted && !audio.volume) audio.volume = 0.8;
+    mostrarVolume();
+  });
+
+  progresso.addEventListener('input', () => { arrastandoTempo = true; mostrarPosicao(); });
+  progresso.addEventListener('change', () => {
+    arrastandoTempo = false;
+    if (faixa) audio.currentTime = progresso.valueAsNumber;
+  });
+  // No iPhone, tocar no trilho (sem arrastar a bolinha) não muda o valor sozinho.
   progresso.addEventListener('click', (evento) => pularPara(evento, progresso));
+  progresso.addEventListener('pointermove', (evento) => {
+    const { left, width } = progresso.getBoundingClientRect();
+    const ponto = Math.min(1, Math.max(0, (evento.clientX - left) / width));
+    dica.hidden = !Number.isFinite(audio.duration);
+    dica.textContent = formatarTempo(ponto * audio.duration);
+    dica.style.left = `${ponto * 100}%`;
+  });
+  ['pointerleave', 'pointercancel'].forEach((tipo) => progresso.addEventListener(tipo, () => { dica.hidden = true; }));
+
+  // Celular: tocar na barra pequena abre a tela cheia. No computador a capa leva à página da música.
+  let arrastou = false;
+  barra.addEventListener('click', (evento) => {
+    if (arrastou) {
+      arrastou = false;
+      evento.preventDefault();
+      evento.stopPropagation();
+      return;
+    }
+    const naCapa = evento.target.closest('.cm-player-cover');
+    if (celular.matches && !barra.classList.contains('is-cheio')) {
+      if (!naCapa && evento.target.closest('button, .cm-player-buy')) return;
+      evento.preventDefault();
+      mostrarCheio(true);
+    } else if (naCapa) {
+      titulo.click();
+    }
+  }, true);
+
+  // Arrastar: para cima abre, para baixo reduz (tela cheia) ou fecha (barra pequena).
+  let inicioY = null;
+  barra.addEventListener('pointerdown', (evento) => {
+    arrastou = false;
+    const livre = celular.matches && evento.isPrimary && !evento.target.closest('input, .cm-playlist-drawer');
+    inicioY = livre ? evento.clientY : null;
+  });
+  barra.addEventListener('pointermove', (evento) => {
+    if (inicioY === null) return;
+    const distancia = evento.clientY - inicioY;
+    if (Math.abs(distancia) > 10) arrastou = true;
+    if (arrastou) barra.style.transform = `translateY(${Math.max(distancia, barra.classList.contains('is-cheio') ? 0 : -20)}px)`;
+  });
+  barra.addEventListener('pointerup', (evento) => {
+    if (inicioY === null) return;
+    const distancia = evento.clientY - inicioY;
+    inicioY = null;
+    // Só o clique deste mesmo gesto é ignorado.
+    setTimeout(() => { arrastou = false; });
+    barra.style.transform = '';
+    if (barra.classList.contains('is-cheio')) {
+      if (distancia > 90) mostrarCheio(false);
+    } else if (distancia < -30) mostrarCheio(true);
+    else if (distancia > 35) fechar();
+  });
+  barra.addEventListener('pointercancel', () => { inicioY = null; barra.style.transform = ''; });
+  celular.addEventListener('change', () => { mostrarCheio(false); mostrarOnda(); });
+
+  // Atalhos: só quando o teclado não está em uso por um campo, botão ou carrossel.
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape' && !barra.classList.contains('hidden')) {
+      if (gaveta.classList.contains('is-open')) mostrarGaveta(false);
+      else mostrarCheio(false);
+      return;
+    }
+    if (!faixa || evento.defaultPrevented || evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey) return;
+    if (evento.target.closest('a, button, input, textarea, select, summary, [contenteditable], [role], .flickity-enabled')
+      && evento.target !== document.getElementById('main')) return;
+    const acao = { ' ': alternar, ArrowRight: () => saltar(5), ArrowLeft: () => saltar(-5) }[evento.key];
+    if (!acao) return;
+    evento.preventDefault();
+    acao();
+  });
 
   // Barra do mini-player da página do produto.
   document.addEventListener('click', (evento) => {
@@ -360,21 +542,23 @@
   });
   document.addEventListener('keydown', (evento) => {
     const salto = { ArrowRight: 5, ArrowLeft: -5 }[evento.key];
-    if (!salto || !evento.target.closest('.cm-product-progress-wrap') || !Number.isFinite(audio.duration)) return;
+    if (!salto || !evento.target.closest('.cm-product-progress-wrap')) return;
     evento.preventDefault();
-    audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + salto));
+    saltar(salto);
   });
 
   // Outra página entrou no <main> com a música tocando (navegacao.js).
   document.addEventListener('cmidi:pagina', () => {
+    mostrarCheio(false);
     religarCartoes();
     mostrarTocando(!audio.paused);
     mostrarTempo();
   });
 
   volume.addEventListener('input', () => {
+    audio.muted = false;
     audio.volume = volume.valueAsNumber;
-    mostrarVolume(audio.volume);
+    mostrarVolume();
     try { localStorage.setItem(CHAVE_VOLUME, volume.value); } catch { /* só não guarda */ }
   });
 
@@ -389,7 +573,7 @@
 
   if ('mediaSession' in navigator) {
     const acoes = {
-      play: tocarAudio,
+      play: () => { if (faixa) tocarAudio(); },
       pause: () => audio.pause(),
       previoustrack: anterior,
       nexttrack: proxima,
@@ -411,8 +595,7 @@
   try { volumeInicial = Number(localStorage.getItem(CHAVE_VOLUME) ?? 0.8); } catch { /* usa o padrão */ }
   if (!(volumeInicial >= 0 && volumeInicial <= 1)) volumeInicial = 0.8;
   audio.volume = volumeInicial;
-  volume.value = volumeInicial;
-  mostrarVolume(volumeInicial);
+  mostrarVolume();
 
   window.cmidiPlayer = { tocando: () => !audio.paused };
 

@@ -23,7 +23,7 @@ html, body {
 /* Espaço para o player fixo APENAS quando o player estiver ativo/visível */
 body:has(#cm-global-player:not(.hidden)),
 body.cm-player-active {
-  padding-bottom: 76px !important;
+  padding-bottom: 92px !important;
 }
 
 @media (max-width: 768px) {
@@ -3628,17 +3628,6 @@ html body:not(.home) :is(.page-wrapper, #content) .section-title-container {
 html .search-results-page {
   padding-left: 0 !important;
   padding-right: 0 !important;
-}
-
-/* No celular o player é flutuante e tem margem própria */
-@media (min-width: 850px) {
-  html #cm-global-player .cm-player-inner {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    max-width: none !important;
-    padding-left: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
-    padding-right: max(var(--cm-margem), calc((100% - var(--cm-largura)) / 2)) !important;
-  }
 }
 
 /* Lançamentos da home: mesma régua (o construtor somava 12px + 10px fixos) */
