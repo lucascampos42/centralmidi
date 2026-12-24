@@ -1806,6 +1806,34 @@ class CentralMidi_DB {
     }
 
     /**
+     * Apaga de vez o mp3 de uma demo ainda não lançada (só dentro de sem_cadastro/).
+     *
+     * @return true|WP_Error
+     */
+    public static function excluir_demo_sem_cadastro($path) {
+        global $wpdb;
+
+        $demos = realpath(rtrim(ABSPATH, '/') . '/demos');
+        $real  = realpath(rtrim(ABSPATH, '/') . '/' . ltrim($path, '/'));
+        if (!$demos || !$real || !is_file($real) || strpos($real, $demos . '/sem_cadastro/') !== 0 || !preg_match('/\.mp3$/i', $real)) {
+            return new WP_Error('arquivo', 'Demo não encontrada em sem_cadastro. Atualize a lista.');
+        }
+
+        $rel  = '/demos' . substr($real, strlen($demos));
+        $usos = $wpdb->get_var($wpdb->prepare(
+            'SELECT COUNT(*) FROM ' . self::table_name() . ' WHERE BINARY demo_audio IN (%s, %s, %s)',
+            $rel,
+            'https://www.centralmidi.com.br' . $rel,
+            'http://www.centralmidi.com.br' . $rel
+        ));
+        if ('0' !== (string) $usos) {
+            return new WP_Error('em_uso', 'Esta demo já é usada por um produto e não foi excluída.');
+        }
+
+        return @unlink($real) ? true : new WP_Error('excluir', 'Não foi possível excluir o arquivo.');
+    }
+
+    /**
      * Coloca a demo nova no caminho que o produto já usa e guarda a antiga em
      * backup-demos/, fora da pasta pública. O banco não muda.
      *

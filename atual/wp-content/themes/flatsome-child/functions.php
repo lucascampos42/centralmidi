@@ -1822,6 +1822,21 @@ function cm_admin_swap_demo_ajax() {
     wp_send_json_success(array('message' => 'Demo trocada com sucesso!'));
 }
 
+add_action('wp_ajax_cm_admin_excluir_demo', 'cm_admin_excluir_demo_ajax');
+function cm_admin_excluir_demo_ajax() {
+    check_ajax_referer('pa_admin_nonce', '_wpnonce');
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Acesso não autorizado');
+    }
+
+    // Sem sanitize_text_field: ele altera nomes com %; o método valida o caminho com realpath.
+    $res = CentralMidi_DB::excluir_demo_sem_cadastro(isset($_POST['path']) ? (string) wp_unslash($_POST['path']) : '');
+    if (is_wp_error($res)) {
+        wp_send_json_error($res->get_error_message());
+    }
+    wp_send_json_success();
+}
+
 add_action('wp_ajax_cm_admin_create_product_from_orphan', 'cm_admin_create_product_from_orphan_ajax');
 function cm_admin_create_product_from_orphan_ajax() {
     check_ajax_referer('pa_admin_nonce', '_wpnonce');

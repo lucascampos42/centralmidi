@@ -763,6 +763,10 @@ defeito, não uma parecida, e veja se a URL do arquivo mudou de versão.
   da demo era `type="url"` (recusava `/demos/...`), o formulário não tinha
   `enctype` para enviar MP3 e a falta de Letra/Melodia era gravada como `M`.
 - A lista de lançamentos da home ignora produto que não está publicado.
+- Lixeira na lista "Sem produto": `CentralMidi_DB::excluir_demo_sem_cadastro()` apaga
+  o mp3 de vez, sem cópia; só dentro de `sem_cadastro/` e se nenhum produto o usa.
+- 1.272 produtos tinham o endereço de outra música e foram corrigidos; o antigo
+  redireciona (`_wp_old_slug`), mas 70 deles já eram de mais de um produto.
 
 **Armadilha:** o servidor diferencia maiúsculas e o MariaDB não. Para saber se uma
 demo está em uso, comparar com `BINARY demo_audio`.

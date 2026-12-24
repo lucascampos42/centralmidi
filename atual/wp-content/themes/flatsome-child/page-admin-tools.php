@@ -371,8 +371,9 @@ $nonce = wp_create_nonce('pa_admin_nonce');
                   </td>
                   <td>
                     <button type="button" class="button button-sm" @click="createProductFromOrphan(o)" :disabled="o.isCreating">
-                      {{ o.isCreating ? 'Criando...' : 'Criar' }}
+                      {{ o.isCreating ? 'Aguarde...' : 'Criar' }}
                     </button>
+                    <button type="button" class="button button-sm code-danger" title="Excluir demo" :aria-label="'Excluir demo ' + o.filename" @click="excluirDemo(o)" :disabled="o.isCreating"><i class="ri-delete-bin-line"></i></button>
                   </td>
                 </tr>
               </tbody>
@@ -636,6 +637,7 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 .orfaos-table td:nth-child(5) { min-width: 140px; }
 .orfaos-table td:nth-child(6), .orfaos-table td:nth-child(7) { min-width: 120px; }
 .orfaos-table td:nth-child(8) { min-width: 78px; }
+.orfaos-table td:last-child { white-space: nowrap; }
 
 /* Fotos */
 .fotos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 18px; }
@@ -1431,6 +1433,27 @@ new Vue({
         }
       } catch (e) {
         this.showToast('Erro de conexão ao criar produto', 'error');
+      } finally {
+        this.$set(orphan, 'isCreating', false);
+      }
+    },
+    async excluirDemo(orphan) {
+      if (!confirm(`Excluir "${orphan.filename}"?\n\nO mp3 será apagado da pasta sem_cadastro e não dá para desfazer.`)) return;
+      this.$set(orphan, 'isCreating', true);
+      try {
+        const res = await this.callApi('cm_admin_excluir_demo', { path: orphan.path });
+        if (res && res.success) {
+          this.demoAudit.orphans = this.demoAudit.orphans.filter(o => o.path !== orphan.path);
+          this.demoAudit.pairs = this.demoAudit.pairs.filter(p => p.nova !== orphan.path);
+          this.demoAudit.summary.orphans_count--;
+          this.demoAudit.summary.total_disk_files--;
+          this.orphansPage = Math.min(this.orphansPage, this.totalOrphansPages);
+          this.showToast('Demo excluída: ' + orphan.filename);
+        } else {
+          this.showToast((res && res.data) || 'Erro ao excluir demo', 'error');
+        }
+      } catch (e) {
+        this.showToast('Erro de conexão ao excluir demo', 'error');
       } finally {
         this.$set(orphan, 'isCreating', false);
       }
