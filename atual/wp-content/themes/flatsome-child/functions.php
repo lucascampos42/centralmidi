@@ -164,6 +164,9 @@ function enqueue_child_theme_style_and_scripts() {
 
     wp_enqueue_style('custom-modern-style', $theme_uri . '/assets/css/custom-style.css', array(), filemtime($theme_dir . '/assets/css/custom-style.css'));
     wp_enqueue_style('centralmidi-player-style', $theme_uri . '/assets/css/player.css', array(), filemtime($theme_dir . '/assets/css/player.css'));
+    if (function_exists('is_cart') && (is_cart() || is_checkout())) {
+        wp_enqueue_style('cmidi-carrinho-style', $theme_uri . '/assets/css/carrinho.css', array('custom-modern-style'), filemtime($theme_dir . '/assets/css/carrinho.css'));
+    }
 
     // O carrinho vem primeiro: o player e a lista usam window.cmidiCarrinho.
     foreach (array('carrinho' => array('jquery'), 'onda' => array(), 'player' => array('cmidi-onda'), 'busca' => array(), 'lista' => array(), 'interface' => array(), 'navegacao' => array()) as $nome => $deps) {
@@ -194,6 +197,24 @@ function cmidi_cart_badge_fragments($fragments = array()) {
     return $fragments;
 }
 add_filter('woocommerce_add_to_cart_fragments', 'cmidi_cart_badge_fragments');
+
+// Finalização: país já vem Brasil (dá para trocar) e "× 1" some, porque cada MIDI se compra uma vez.
+add_filter('default_checkout_billing_country', function($pais) {
+    return $pais ?: 'BR';
+});
+add_filter('woocommerce_checkout_cart_item_quantity', function($html, $item) {
+    return $item['quantity'] > 1 ? $html : '';
+}, 10, 2);
+add_filter('woocommerce_checkout_fields', function($campos) {
+    if (isset($campos['order']['order_comments'])) {
+        $campos['order']['order_comments']['placeholder'] = 'Algum recado sobre o pedido? (opcional)';
+    }
+    return $campos;
+}, 20);
+// O plugin de campos do Brasil exige o CPF ao fechar o pedido, mas a tela dizia "(opcional)".
+add_filter('woocommerce_form_field', function($html, $campo) {
+    return $campo === 'billing_cpf' ? preg_replace('~(?:&nbsp;|\s)*<span class="optional">.*?</span>~', '', $html) : $html;
+}, 10, 2);
 
 // O Flatsome já carrega este style.css, mas com versão fixa: o Cloudflare servia a cópia antiga por dias
 add_action('wp_enqueue_scripts', function() {

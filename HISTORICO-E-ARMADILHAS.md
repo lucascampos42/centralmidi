@@ -801,3 +801,12 @@ demo está em uso, comparar com `BINARY demo_audio`.
 
 **Armadilha:** JS que depende do conteúdo do `<main>` precisa se religar em
 `cmidi:pagina` (ou ouvir no `document`); só o `DOMContentLoaded` não basta.
+
+- **Carrinho, finalização e pedido recebido (2026-12-24):** o visual fica só em
+  `assets/css/carrinho.css`, carregado apenas nessas telas. Saíram ~1.400 linhas de
+  regras antigas de `style.css` e `custom-style.css` que brigavam entre si: não voltar
+  a estilizar essas telas nesses dois arquivos. O CPF é exigido pelo plugin de campos
+  do Brasil mesmo com `required=false`; por isso o tema tira o "(opcional)" do rótulo.
+- **InfinitePay:** `includes/class-centralmidi-infinitepay.php` no plugin. O aviso não é
+  assinado: o pedido só é pago depois de o `/payment_check` confirmar. A chave da API
+  fica só no painel do WooCommerce, nunca no repo.

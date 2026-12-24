@@ -141,13 +141,10 @@ do_action( 'woocommerce_before_cart' ); ?>
 							echo wp_kses_post( apply_filters( 'woocommerce_cart_item_backorder_notification', '<p class="backorder_notification">' . esc_html__( 'Available on backorder', 'woocommerce' ) . '</p>', $product_id ) );
 						}
 
-						// Mobile price.
+						if ( $cart_item['quantity'] > 1 ) {
+							echo ' <strong>&times; ' . esc_html( $cart_item['quantity'] ) . '</strong>';
+						}
 						?>
-							<div class="show-for-small mobile-product-price">
-								<?php
-									echo apply_filters( 'woocommerce_cart_item_price', WC()->cart->get_product_price( $_product ), $cart_item, $cart_item_key ); // PHPCS: XSS ok.
-								?>
-							</div>
 						</td>
 
 						<td class="product-price" data-title="<?php esc_attr_e( 'Price', 'woocommerce' ); ?>">
@@ -183,8 +180,6 @@ do_action( 'woocommerce_before_cart' ); ?>
 					<?php } ?>
 
 					<?php do_action( 'woocommerce_cart_actions' ); ?>
-
-					<button type="submit" class="button primary mt-0 pull-left small<?php if ( fl_woocommerce_version_check( '7.0.1' ) ) { echo esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ); } ?>" name="update_cart" value="<?php esc_attr_e( 'Update cart', 'woocommerce' ); ?>"><?php esc_html_e( 'Atualizar Carrinho', 'woocommerce' ); ?></button>
 
 					<?php wp_nonce_field( 'woocommerce-cart', 'woocommerce-cart-nonce' ); ?>
 				</td>
