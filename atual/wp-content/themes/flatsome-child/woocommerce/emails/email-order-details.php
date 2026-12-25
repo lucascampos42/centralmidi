@@ -38,8 +38,9 @@ $numero = 'Pedido #' . $order->get_order_number();
         ?>
         <tr>
             <td class="cm-item">
-                <strong class="cm-musica"><?php echo esc_html(cmidi_clean_song_title($nome)); ?></strong>
-                <?php if ($artista) : ?><br><span class="cm-artista"><?php echo esc_html($artista); ?></span><?php endif; ?>
+                <?php // A loja procura o arquivo pelo nome completo, com #RLM e [CM]. ?>
+                <strong class="cm-musica"><?php echo esc_html($sent_to_admin ? $nome : cmidi_clean_song_title($nome)); ?></strong>
+                <?php if ($artista && !$sent_to_admin) : ?><br><span class="cm-artista"><?php echo esc_html($artista); ?></span><?php endif; ?>
                 <?php if ($detalhe) : ?><br><span class="cm-tipo"><?php echo esc_html($detalhe); ?></span><?php endif; ?>
                 <?php
                 do_action('woocommerce_order_item_meta_start', $item_id, $item, $order, $plain_text);
