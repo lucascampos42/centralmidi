@@ -113,7 +113,7 @@ $cm_da_casa        = cmidi_da_casa($cm_title, $cm_genero);
         <?php endif; ?>
 
         <h3 class="cm-musica-titulo" title="<?php echo esc_attr($cm_clean_title); ?>">
-            <a href="<?php echo esc_url($cm_product_url); ?>"><?php echo esc_html($cm_clean_title); ?></a>
+            <a href="<?php echo esc_url($cm_product_url); ?>"><?php echo esc_html($cm_clean_title) . cmidi_codigo_html($cm_title); ?></a>
         </h3>
 
         <div class="cm-musica-detalhes">

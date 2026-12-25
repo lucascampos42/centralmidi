@@ -77,9 +77,9 @@ do_action( 'woocommerce_before_cart' ); ?>
 					$cm_midi    = $cm_midis[ $product_id ] ?? array();
 					$cm_demo    = $cm_midi['demo_url'] ?? '';
 					$cm_artista = $cm_midi['artista'] ?? '';
-					// O artista e o tipo aparecem à parte; o que vem entre colchetes fica, porque distingue versões.
+					// O artista e o tipo aparecem à parte; o código (#RLM, [CM]) vai depois do nome, porque distingue versões.
 					$cm_partes = explode( '/', $_product->get_name(), 2 );
-					$cm_titulo = trim( preg_replace( '/#(RLM|L|M)\b/i', '', $cm_artista && isset( $cm_partes[1] ) ? $cm_partes[1] : $_product->get_name() ) );
+					$cm_titulo = trim( preg_replace( '/#(RLM|L|M)\b|\[[^\]]+\]/i', '', $cm_artista && isset( $cm_partes[1] ) ? $cm_partes[1] : $_product->get_name() ) );
 					$cm_tipo   = $cm_tipos[ strtoupper( trim( $cm_midi['classificacao'] ?? '' ) ) ] ?? '';
 
 					$product_permalink = apply_filters( 'woocommerce_cart_item_permalink', $_product->is_visible() ? $_product->get_permalink( $cart_item ) : '', $cart_item, $cart_item_key );
@@ -129,7 +129,7 @@ do_action( 'woocommerce_before_cart' ); ?>
 							 *
 							 * @since 2.1.0
 							 */
-							echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), esc_html( $cm_titulo ) ), $cart_item, $cart_item_key ) );
+							echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), esc_html( $cm_titulo ) . cmidi_codigo_html( $_product->get_name() ) ), $cart_item, $cart_item_key ) );
 						}
 
 						if ( $cm_artista || $cm_tipo ) {

@@ -2886,6 +2886,14 @@ html body .cm-musica .cm-musica-titulo a:hover {
   color: var(--cm-accent-primary);
 }
 
+/* Código do arquivo depois do nome: #RLM, [CM], [PRO] */
+.cm-codigo {
+  color: var(--cm-text-muted);
+  font-size: .76em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .cm-musica-detalhes {
   display: flex;
   flex-wrap: wrap;

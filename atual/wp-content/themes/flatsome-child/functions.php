@@ -894,6 +894,18 @@ function cmidi_clean_song_title($title) {
     return trim($song);
 }
 
+/** Código do arquivo que cmidi_clean_song_title() tira do nome: "#RLM [PRO]", "[CM]" ou vazio. */
+function cmidi_codigo_musica($title) {
+    preg_match_all('/#(?:RLM|L|M)\b|\[[^\]]+\]/i', html_entity_decode((string) $title, ENT_QUOTES, 'UTF-8'), $m);
+    return mb_strtoupper(implode(' ', $m[0]), 'UTF-8');
+}
+
+/** O mesmo código, pronto para ir logo depois do nome na tela. */
+function cmidi_codigo_html($title) {
+    $codigo = cmidi_codigo_musica($title);
+    return $codigo === '' ? '' : ' <span class="cm-codigo">' . esc_html($codigo) . '</span>';
+}
+
 /**
  * ========================================================================
  * FOOTER MODERNO CENTRAL MIDI (CHILD THEME)
@@ -981,6 +993,7 @@ function cmidi_ajax_live_search() {
             $results[] = array(
                 'id'         => $product_id,
                 'title'      => $song,
+                'codigo'     => cmidi_codigo_musica($raw_title),
                 'artist'     => $artist,
                 'genre'      => $genre_label,
                 'da_casa'    => cmidi_da_casa($raw_title, is_wp_error($genres) ? array() : $genres),

@@ -94,7 +94,7 @@ while (have_posts()) : the_post();
                         </a>
                     <?php endif; ?>
 
-                    <h1 class="cm-product-title"><?php echo esc_html($clean_title); ?></h1>
+                    <h1 class="cm-product-title"><?php echo esc_html($clean_title) . cmidi_codigo_html($raw_title); ?></h1>
 
                     <?php if (!empty($artista_nome)) : ?>
                         <div class="cm-product-artist">

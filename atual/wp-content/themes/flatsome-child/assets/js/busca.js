@@ -80,7 +80,7 @@
       <a href="${escapar(item.url)}" class="cm-suggestion-link">
         <div class="cm-sugg-icon"><i class="ri-play-circle-line"></i></div>
         <div class="cm-sugg-info">
-          <div class="cm-sugg-title">${destacar(item.title, termo)}</div>
+          <div class="cm-sugg-title">${destacar(item.title, termo)}${item.codigo ? ` <span class="cm-codigo">${escapar(item.codigo)}</span>` : ''}</div>
           <div class="cm-sugg-meta">
             ${item.artist ? `<span class="cm-sugg-artist">${destacar(item.artist, termo)}</span>` : ''}
             ${item.genre ? `<span class="cm-sugg-genre">${escapar(item.genre)}</span>` : ''}
