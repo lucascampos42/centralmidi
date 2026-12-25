@@ -905,13 +905,11 @@ function cm_admin_create_product_from_orphan_ajax() {
         if (preg_match('#/demos/(\d{2})(\d{4})/#', $path, $m_path)) {
             $num_mes = (int)$m_path[1];
             $num_ano = (int)$m_path[2];
-            if (!$mes_term) {
-                $mes_term = cmidi_obter_ou_criar_mes_term($num_mes, $num_ano);
-            }
         } else {
-            $num_mes = (int)date('n');
-            $num_ano = (int)date('Y');
+            $num_mes = (int)current_time('n');
+            $num_ano = (int)current_time('Y');
         }
+        $mes_term = cmidi_obter_ou_criar_mes_term($num_mes, $num_ano);
     }
 
     if ($mes_term && !is_wp_error($mes_term)) {

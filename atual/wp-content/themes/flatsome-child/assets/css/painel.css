@@ -155,7 +155,7 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 .orfaos-table td:last-child { white-space: nowrap; }
 
 /* Lançamentos */
-.lancamentos > .secoes { flex: none; flex-wrap: nowrap; padding-bottom: 6px; overflow-x: auto; scrollbar-width: thin; }
+.lancamentos > .secoes { flex: none; flex-wrap: nowrap; padding-bottom: 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--cm-border-color) transparent; }
 .lancamentos .secoes button { flex: none; }
 .zona-envio { flex: none; position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; min-height: 104px; margin: 0; padding: 20px; border: 2px dashed var(--cm-border-color); border-radius: 14px; color: var(--cm-text-muted); font-size: 15px; font-weight: 400; cursor: pointer; transition: border-color .15s, background .15s; }
 .zona-envio b { color: var(--cm-text-primary); }
@@ -230,9 +230,17 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 
 @media (max-width: 849px) {
   .painel { height: auto; min-height: calc(100vh - var(--wp-admin--admin-bar--height, 0px)); overflow: visible; }
-  .barra { flex-wrap: wrap; gap: 8px; height: auto; padding: 12px 16px; }
-  .admin-tabs-nav { order: 3; width: 100%; }
-  .admin-tools-page .tab-nav-btn { padding: 0 11px; }
+  /* Ao rolar, a linha da marca (52px) sai e as guias ficam. */
+  .barra { position: sticky; z-index: 60; top: -52px; flex-wrap: wrap; gap: 0; height: auto; padding: 0 8px; }
+  .barra .marca { padding-left: 8px; }
+  .barra-fim { height: 52px; }
+  .admin-tabs-nav { order: 3; display: grid; grid-template-columns: repeat(5, auto); gap: 0; width: 100%; overflow: visible; }
+  .admin-tools-page .tab-nav-btn { flex-direction: column; justify-content: center; gap: 5px; height: 56px; padding: 0; border-radius: 0; box-shadow: inset 0 -2px transparent; font-size: clamp(10.5px, 2.9vw, 13px); }
+  .admin-tools-page .tab-nav-btn i { font-size: 21px; }
+  .admin-tools-page .tab-nav-btn:hover { background: none; }
+  .admin-tools-page .tab-nav-btn.is-active { background: none; box-shadow: inset 0 -2px var(--cm-accent-primary); color: var(--cm-accent-primary); }
+  .tab-nav-btn .tab-count, .so-largo { display: none; }
+  .lancamentos > .secoes { scrollbar-width: none; }
   .painel-aba { padding: 16px; overflow: visible; }
   .filtros > *, .filtros > .busca { flex: 1 1 140px; }
   .filtros > .busca { flex-basis: 100%; }
@@ -247,4 +255,8 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
   .cm-admin-player .titulo { flex: 1 1 40%; }
   .onda { order: 5; flex-basis: 70%; }
   .cm-admin-player time { order: 6; }
+}
+/* Nesta faixa a barra do WordPress é fixa no topo. */
+@media (min-width: 601px) and (max-width: 849px) {
+  .admin-tools-page .barra { top: calc(var(--wp-admin--admin-bar--height, 0px) - 52px); }
 }

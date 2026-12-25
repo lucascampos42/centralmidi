@@ -770,6 +770,9 @@ defeito, não uma parecida, e veja se a URL do arquivo mudou de versão.
 
 **Armadilha:** o servidor diferencia maiúsculas e o MariaDB não. Para saber se uma
 demo está em uso, comparar com `BINARY demo_audio`.
+- Lista "Sem produto": o Mês já vem com o mês atual. Antes vinha vazio e, criado assim,
+  o produto ficava com o mês só na tabela própria, sem o termo `mes_de_lancamento`;
+  agora o servidor marca o termo também (2026-12-24).
 
 ## 3.10 JS do tema reescrito (2026-12-24)
 

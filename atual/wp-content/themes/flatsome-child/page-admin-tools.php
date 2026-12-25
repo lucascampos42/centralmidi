@@ -53,7 +53,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <span v-if="demoAudit && demoAudit.pairs.length" class="tab-count">{{ demoAudit.pairs.length }} para conferir</span>
           </button>
           <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'fotos' }" @click="activeTab = 'fotos'">
-            <i class="ri-image-line" aria-hidden="true"></i> Fotos de artistas
+            <i class="ri-image-line" aria-hidden="true"></i> <span>Fotos<span class="so-largo"> de artistas</span></span>
           </button>
         </div>
         <div class="barra-fim">

@@ -627,6 +627,10 @@ new Vue({
       this.isAuditingDemos = true;
       try {
         if (!this.taxonomies.product_cat.length) await this.loadTaxonomy('product_cat');
+        if (!this.taxonomies.mes_de_lancamento.length) await this.loadTaxonomy('mes_de_lancamento');
+        const hoje = new Date();
+        const siglaHoje = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][hoje.getMonth()] + ' ' + hoje.getFullYear();
+        const mesAtual = (this.allAvailableMonths.find(m => m.label.replace(' (novo)', '').toUpperCase().trim() === siglaHoje) || { value: '' }).value;
         const res = await this.callApi('cm_admin_audit_demos');
         if (res && res.success) {
           const audit = res.data;
@@ -673,6 +677,8 @@ new Vue({
                 } else if (mesNum >= 1 && mesNum <= 12 && anoNum >= 2000) {
                   o.mes_id = mesNum + ':' + anoNum;
                 }
+              } else {
+                o.mes_id = mesAtual;
               }
 
               o.publicado = true;
