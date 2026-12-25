@@ -825,6 +825,12 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **InfinitePay:** `includes/class-centralmidi-infinitepay.php` no plugin. O aviso não é
   assinado: o pedido só é pago depois de o `/payment_check` confirmar. A chave da API
   fica só no painel do WooCommerce, nunca no repo.
+- **InfinitePay, itens e avisos (2026-12-25):** vai uma linha por música; se a soma não der o total, uma
+  linha só com os nomes. O pedido nasce "pendente", estado em que o WooCommerce não manda e-mail nem
+  aviso no aplicativo: o gateway dispara o "Pedido recebido" (com botão de pagar) e o aviso, uma vez.
+  Na confirmação apaga `_wc_push_notification_sent`, senão o aviso do pagamento não sai. O aviso usa
+  classes internas do WooCommerce (`Internal\PushNotifications`): conferir ao atualizar.
+  Pedido não pago é cancelado após 4320 min (`woocommerce_hold_stock_minutes`, no banco), como o link.
 - **Ordem do pagamento (2026-12-24):** a ordem geral (InfinitePay primeiro) e os nomes das
   opções ficam no banco, no painel do WooCommerce. Para país fora do Brasil, `functions.php`
   põe o PayPal na frente e `carrinho.js` marca a primeira opção ao trocar de país. O
@@ -877,3 +883,6 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Aba E-mails no painel (2026-12-25):** grava nas opções do próprio WooCommerce; só as duas cores são
   nossas (`cmidi_email_cor_topo` e `cmidi_email_cor_destaque`). A frase de abertura fica no código, em
   `inc/cmidi-emails.php`. O quadro da prévia tem `:key` para cada atualização não entrar no "voltar".
+- **Código no nome (2026-12-25):** `cmidi_clean_song_title()` tira o código do nome e `cmidi_codigo_html()`
+  o devolve ao lado (#RLM, [CM], [PRO]) nos cartões, na música, na busca e no carrinho. Ele vem do título;
+  a etiqueta colorida vem da tabela, e em 46 músicas as duas não batem.

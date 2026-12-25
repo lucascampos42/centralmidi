@@ -27,6 +27,7 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
 
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, array($this, 'process_admin_options'));
         add_action('woocommerce_api_cmidi_infinitepay', array($this, 'receber'));
+        add_action('woocommerce_email_before_order_table', array($this, 'botao_no_email'), 10, 4);
     }
 
     public function init_form_fields() {
@@ -55,12 +56,7 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
         $pedido = wc_get_order($order_id);
         $dados  = array(
             'handle'       => $this->get_option('handle'),
-            // Um item com o total: cupons e taxas do pedido já entram na conta.
-            'items'        => array(array(
-                'quantity'    => 1,
-                'price'       => $this->centavos($pedido->get_total()),
-                'description' => 'Pedido ' . $pedido->get_order_number() . ' - Central MIDI',
-            )),
+            'items'        => $this->itens($pedido),
             'order_nsu'    => self::PREFIXO . $order_id,
             'redirect_url' => $this->endereco_retorno(),
             'webhook_url'  => $this->endereco_retorno(),
@@ -84,8 +80,47 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
 
         $pedido->update_meta_data('_infinitepay_link', $link);
         $pedido->save();
+        $this->avisar_cliente($pedido);
+        $this->avisar_aplicativo($pedido);
         WC()->session->set('cmidi_infinitepay_pedido', $order_id);
         return array('result' => 'success', 'redirect' => $link);
+    }
+
+    /** O WooCommerce não manda e-mail de pedido pendente: sai aqui o "Pedido recebido", uma vez por pedido. */
+    private function avisar_cliente(WC_Order $pedido) {
+        $email = WC()->mailer()->get_emails()['WC_Email_Customer_On_Hold_Order'] ?? null;
+        if (!$email || $pedido->get_meta('_infinitepay_avisado')) {
+            return;
+        }
+        $pedido->update_meta_data('_infinitepay_avisado', time());
+        $pedido->save();
+        $email->trigger($pedido->get_id(), $pedido);
+    }
+
+    /** O aplicativo do WooCommerce só avisa de pedido pago ou aguardando: aqui ele avisa também do pendente. */
+    private function avisar_aplicativo(WC_Order $pedido) {
+        $base = 'Automattic\\WooCommerce\\Internal\\PushNotifications\\';
+        // Classes internas do WooCommerce: se mudarem numa atualização, a compra segue sem o aviso.
+        try {
+            if (class_exists($base . 'PushNotifications') && wc_get_container()->get($base . 'PushNotifications')->should_be_enabled()) {
+                $aviso = $base . 'Notifications\\NewOrderNotification';
+                wc_get_container()->get($base . 'Services\\PendingNotificationStore')->add(new $aviso($pedido->get_id()));
+            }
+        } catch (Throwable $erro) {
+            $this->registrar('Aviso no aplicativo: ' . $erro->getMessage());
+        }
+    }
+
+    public function botao_no_email($pedido, $para_loja, $so_texto, $email = null) {
+        $link = $pedido->get_payment_method() === $this->id ? $pedido->get_meta('_infinitepay_link') : '';
+        if (!$link || $para_loja || !$email || $email->id !== 'customer_on_hold_order' || !$pedido->needs_payment()) {
+            return;
+        }
+        if ($so_texto) {
+            echo "Se ainda não pagou, use este link: " . esc_url_raw($link) . "\n\n";
+            return;
+        }
+        echo '<div class="email-introduction"><p>Se ainda não pagou, use o botão abaixo. Pix ou cartão, na página segura da InfinitePay.</p><p><a href="' . esc_url($link) . '">Pagar meu pedido</a></p></div>';
     }
 
     /** Endereço único: a InfinitePay avisa por POST e devolve o cliente por GET. */
@@ -141,6 +176,8 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
                 return true;
             }
             $valor = (int) ($resposta['amount'] ?? 0);
+            // O aplicativo avisa uma vez por pedido; sem esta marca ele avisa de novo, agora do pagamento.
+            $pedido->delete_meta_data('_wc_push_notification_sent');
             if ($pedido->is_paid() || $pedido->has_status('refunded')) {
                 $pedido->add_order_note("InfinitePay: chegou outro pagamento para este pedido ({$transacao}). Confira e estorne no app se for repetido.");
                 $pedido->update_meta_data('_infinitepay_repetido', $transacao);
@@ -177,6 +214,29 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
         }
         $corpo = json_decode(wp_remote_retrieve_body($resposta), true);
         return is_array($corpo) ? $corpo : array();
+    }
+
+    /** Uma linha por música. A soma tem de dar o total do pedido; se não der, vai uma linha só com os nomes. */
+    private function itens(WC_Order $pedido) {
+        $itens = array();
+        foreach ($pedido->get_items(array('line_item', 'fee')) as $linha) {
+            $nome    = trim(preg_replace('#\s*/\s*#', ' - ', html_entity_decode($linha->get_name(), ENT_QUOTES, 'UTF-8'), 1));
+            $itens[] = array(
+                'quantity'    => 1,
+                'price'       => $this->centavos((float) $linha->get_total() + (float) $linha->get_total_tax()),
+                'description' => mb_strimwidth($linha->get_quantity() > 1 ? $linha->get_quantity() . 'x ' . $nome : $nome, 0, 120, '…', 'UTF-8'),
+            );
+        }
+        $total = $this->centavos($pedido->get_total());
+        if ($itens && min(array_column($itens, 'price')) > 0 && array_sum(array_column($itens, 'price')) === $total) {
+            return $itens;
+        }
+        $nomes = implode(', ', array_column($itens, 'description'));
+        return array(array(
+            'quantity'    => 1,
+            'price'       => $total,
+            'description' => mb_strimwidth($nomes !== '' ? $nomes : 'Pedido ' . $pedido->get_order_number() . ' - Central MIDI', 0, 120, '…', 'UTF-8'),
+        ));
     }
 
     private function endereco_retorno() {
