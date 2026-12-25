@@ -1358,7 +1358,7 @@ function cm_admin_pedidos_ajax() {
         $pago   = $pedido->get_date_paid();
         if (in_array($status, $grupos['cancelados'], true)) {
             $pagamento = 'cancelado';
-            $situacao  = wc_get_order_status_name($status);
+            $situacao  = $status === 'cancelled' && !$pago ? 'Não pago' : wc_get_order_status_name($status);
         } elseif ($pago || in_array($status, $grupos['pagos'], true)) {
             $pagamento = 'pago';
             $situacao  = 'Pago';

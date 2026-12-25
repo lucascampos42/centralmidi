@@ -272,12 +272,13 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
   .barra { position: sticky; z-index: 60; top: -52px; flex-wrap: wrap; gap: 0; height: auto; padding: 0 8px; }
   .barra .marca { padding-left: 8px; }
   .barra-fim { height: 52px; }
-  .admin-tabs-nav { order: 3; display: grid; grid-template-columns: repeat(6, auto); gap: 0; width: 100%; overflow: visible; }
+  .admin-tabs-nav { order: 3; display: grid; grid-template-columns: repeat(5, auto); gap: 0; width: 100%; overflow: visible; }
   .admin-tools-page .tab-nav-btn { flex-direction: column; justify-content: center; gap: 5px; height: 56px; padding: 0; border-radius: 0; box-shadow: inset 0 -2px transparent; font-size: clamp(10.5px, 2.9vw, 13px); }
   .admin-tools-page .tab-nav-btn i { font-size: 21px; }
   .admin-tools-page .tab-nav-btn:hover { background: none; }
   .admin-tools-page .tab-nav-btn.is-active { background: none; box-shadow: inset 0 -2px var(--cm-accent-primary); color: var(--cm-accent-primary); }
   .tab-nav-btn .tab-count, .so-largo { display: none; }
+  .admin-tools-page .tab-nav-btn.so-largo { display: none; }
   .lancamentos > .secoes { scrollbar-width: none; }
   .painel-aba { padding: 16px; overflow: visible; }
   .painel-aba.emails { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 0; overflow: visible; }

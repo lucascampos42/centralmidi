@@ -870,6 +870,7 @@ demo está em uso, comparar com `BINARY demo_audio`.
   (o painel criava produtos sem tipo). O CSV mantém a coluna.
 - **Pedidos no painel (2026-12-24):** só leitura, 20 por página. "Pago" = status concluído/processando
   ou data de pagamento; no Pix da chave, quem marca é a pessoa, não o banco.
+  Cancelado sem nunca ter tido pagamento aparece como "Não pago" (2026-12-25).
 - **Painel instalável (2026-12-24):** `assets/painel-app.json`, ligado só na página do painel. Sem
   service worker de propósito. `scope` é `/` para o login do WordPress abrir dentro do aplicativo.
 - **Endereço do painel (2026-12-24):** guia, mês, filtros e página ficam na URL (`rota` em `painel.js`).
