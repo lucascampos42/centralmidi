@@ -98,6 +98,7 @@ function cmidi_local_placeholder($src) {
 require get_stylesheet_directory() . '/inc/cmidi-contato.php';
 require get_stylesheet_directory() . '/inc/cmidi-newsletter.php';
 require get_stylesheet_directory() . '/inc/cmidi-seo.php';
+require get_stylesheet_directory() . '/inc/cmidi-emails.php';
 require get_stylesheet_directory() . '/inc/cmidi-painel.php';
 
 // Correção e enriquecimento dinâmico do menu (Ícones modernos e links diretos)
@@ -131,6 +132,18 @@ function cmidi_nome_genero($nome) {
     return $nome === '*PROMOCAO*' ? 'Promoção' : $nome;
 }
 
+// Tela de entrada (wp-login.php) com a marca da loja.
+add_action('login_enqueue_scripts', function () {
+    $css = '/assets/css/login.css';
+    wp_enqueue_style('cmidi-login', get_stylesheet_directory_uri() . $css, array('login'), filemtime(get_stylesheet_directory() . $css));
+    $logo = wp_get_attachment_image_url((int) get_theme_mod('site_logo'), 'full') ?: home_url('/wp-content/uploads/2020/05/CentralMIDIlogo-2.png');
+    wp_add_inline_style('cmidi-login', 'body.login{--cm-logo:url("' . esc_url_raw($logo) . '")}');
+});
+add_filter('login_headerurl', function () { return home_url('/'); });
+add_filter('login_headertext', function () { return get_bloginfo('name'); });
+add_filter('login_display_language_dropdown', '__return_false');
+add_filter('jetpack_sso_default_to_sso_login', '__return_false'); // usuário e senha primeiro
+
 function cmidi_enqueue_script($nome, $deps = array()) {
     $arquivo = "/assets/js/{$nome}.js";
     wp_enqueue_script("cmidi-{$nome}", get_stylesheet_directory_uri() . $arquivo, $deps, filemtime(get_stylesheet_directory() . $arquivo), array(
@@ -151,6 +164,10 @@ function enqueue_child_theme_style_and_scripts() {
     wp_enqueue_style('centralmidi-player-style', $theme_uri . '/assets/css/player.css', array(), filemtime($theme_dir . '/assets/css/player.css'));
     if (function_exists('is_cart') && (is_cart() || is_checkout())) {
         wp_enqueue_style('cmidi-carrinho-style', $theme_uri . '/assets/css/carrinho.css', array('custom-modern-style'), filemtime($theme_dir . '/assets/css/carrinho.css'));
+    }
+
+    if (function_exists('is_account_page') && is_account_page() && !is_user_logged_in()) {
+        wp_enqueue_style('cmidi-entrar-style', $theme_uri . '/assets/css/entrar.css', array('custom-modern-style'), filemtime($theme_dir . '/assets/css/entrar.css'));
     }
 
     // O carrinho vem primeiro: o player e a lista usam window.cmidiCarrinho.

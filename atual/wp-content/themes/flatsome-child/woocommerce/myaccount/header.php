@@ -10,8 +10,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! is_user_logged_in() ) :
+	$recuperar = is_wc_endpoint_url( 'lost-password' );
+	?>
+	<div class="cm-entrar-topo">
+		<h1><?php echo $recuperar ? 'Recuperar senha' : 'Minha conta'; ?></h1>
+		<p><?php echo $recuperar ? 'Enviamos um link para você criar uma senha nova.' : 'Seus pedidos e MIDIs comprados, sempre à mão.'; ?></p>
+	</div>
+	<?php
+	return;
+endif;
+
 $current_user = wp_get_current_user();
-$is_logged_in = is_user_logged_in();
 
 global $wp;
 $endpoint_label = '';
@@ -35,32 +45,22 @@ if ( function_exists( 'wc_get_account_menu_items' ) ) {
 				<span>Área do Cliente</span>
 			</div>
 			<h1 class="cm-account-header-title">
-				<?php if ( $is_logged_in ) : ?>
-					Olá, <?php echo esc_html( $current_user->display_name ? $current_user->display_name : $current_user->user_login ); ?>
-				<?php else : ?>
-					Minha Conta
-				<?php endif; ?>
+				Olá, <?php echo esc_html( $current_user->display_name ? $current_user->display_name : $current_user->user_login ); ?>
 			</h1>
 			<p class="cm-account-header-subtitle">
-				<?php if ( $is_logged_in ) : ?>
-					<?php if ( ! empty( $endpoint_label ) && $endpoint_label !== 'Painel' ) : ?>
-						Navegando em: <strong><?php echo esc_html( $endpoint_label ); ?></strong>
-					<?php else : ?>
-						Gerencie seus pedidos, dados cadastrais e compras com segurança e rapidez.
-					<?php endif; ?>
+				<?php if ( ! empty( $endpoint_label ) && $endpoint_label !== 'Painel' ) : ?>
+					Navegando em: <strong><?php echo esc_html( $endpoint_label ); ?></strong>
 				<?php else : ?>
-					Acesse sua conta ou cadastre-se para acompanhar pedidos e baixar seus arquivos MIDI.
+					Gerencie seus pedidos, dados cadastrais e compras com segurança e rapidez.
 				<?php endif; ?>
 			</p>
 		</div>
 
-		<?php if ( $is_logged_in ) : ?>
-			<div class="cm-account-header-actions">
-				<a href="<?php echo esc_url( wc_logout_url() ); ?>" class="cm-account-logout-btn" title="Sair da Conta">
-					<i class="ri-logout-box-r-line"></i>
-					<span>Sair</span>
-				</a>
-			</div>
-		<?php endif; ?>
+		<div class="cm-account-header-actions">
+			<a href="<?php echo esc_url( wc_logout_url() ); ?>" class="cm-account-logout-btn" title="Sair da Conta">
+				<i class="ri-logout-box-r-line"></i>
+				<span>Sair</span>
+			</a>
+		</div>
 	</div>
 </div>

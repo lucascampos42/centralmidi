@@ -1,0 +1,178 @@
+/* Minha Conta para quem não entrou: entrar, criar conta e recuperar senha.
+   Mesmo visual do wp-login.php (login.css). Sempre escuro, como o topo e o rodapé. */
+body.woocommerce-account:not(.logged-in) #main {
+  --cm-bg-card: #111827;
+  --cm-bg-input: #0b1120;
+  --cm-border-color: #334155;
+  --cm-text-primary: #fff;
+  --cm-text-secondary: #cbd5e1;
+  --cm-text-muted: #94a3b8;
+  --cm-accent-primary: #e0c27a;
+  --cm-accent-primary-subtle: rgba(224, 194, 122, .14);
+  --cm-acao: #e0c27a;
+  --cm-acao-hover: #f0dca4;
+  --cm-acao-texto: #17130a;
+  color-scheme: dark;
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: clip;
+  padding: 40px 16px 48px !important;
+  background: radial-gradient(ellipse at 50% 34%, #1e293b, #080c13 70%) #080c13 !important;
+  color: var(--cm-text-secondary);
+
+  /* A pauta da home, passando atrás do cartão. */
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 -1600px 0 0;
+    background: var(--cm-accent-primary);
+    -webkit-mask: var(--cm-pauta-desenho) 0 50% / 1600px auto repeat-x;
+    mask: var(--cm-pauta-desenho) 0 50% / 1600px auto repeat-x;
+    opacity: .16;
+    pointer-events: none;
+    --cm-pauta: 1600px;
+    animation: cm-pauta 70s linear infinite;
+  }
+
+  & #content { padding: 0; background: none; }
+
+  & .cm-entrar-topo {
+    margin: 0 0 22px;
+    text-align: center;
+
+    & h1 { margin: 0 0 8px; color: #fff; font-size: clamp(28px, 5vw, 38px); font-weight: 800; line-height: 1.15; }
+    & p { margin: 0; color: var(--cm-text-secondary); font-size: 16px; text-wrap: balance; }
+  }
+
+  & .woocommerce-notices-wrapper,
+  & .cm-auth-card { width: min(420px, 100%); margin-inline: auto; }
+
+  & .cm-auth-card,
+  &:is(.woocommerce-lost-password *) #content > .woocommerce {
+    box-sizing: border-box;
+    padding: 28px;
+    border: 1px solid #1f2937;
+    border-radius: 14px;
+    background: var(--cm-bg-card);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  }
+
+  & :is(.woocommerce-message, .woocommerce-info, .woocommerce-error) {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 20px;
+    padding: 14px 16px !important;
+    border: 0 !important;
+    border-left: 4px solid var(--cm-accent-primary) !important;
+    border-radius: 10px;
+    background: #1e293b !important;
+    box-shadow: none;
+    color: #f3f4f6 !important;
+    font-size: 15px;
+    line-height: 1.5;
+    list-style: none;
+
+    & :is(li, div, .container) { margin: 0; padding: 0; color: inherit !important; text-align: left; }
+  }
+  & .woocommerce-error { border-left-color: #f87171 !important; }
+
+  /* Entrar | Criar conta */
+  & .cm-abas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0 0 24px;
+    padding: 4px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--cm-bg-input);
+
+    & label {
+      margin: 0;
+      padding: 11px 8px;
+      border-radius: 8px;
+      color: var(--cm-text-secondary);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color .2s, color .2s;
+    }
+    & label:hover { color: #fff; }
+    & label:has(:checked) { background: #263247; color: #fff; }
+    & label:has(:focus-visible) { outline: 2px solid var(--cm-accent-primary); }
+    & input { position: absolute; opacity: 0; pointer-events: none; }
+  }
+  & .cm-auth-card:has(#cm-aba-criar:checked) .cm-login-card,
+  & .cm-auth-card:has(#cm-aba-entrar:checked) .cm-register-card { display: none; }
+
+  & form { margin: 0; padding: 0; border: 0; }
+  & .cm-form-field { margin: 0 0 18px; }
+  & .cm-field-header-row { display: flex; align-items: baseline; justify-content: space-between; }
+
+  & label { margin: 0 0 6px; color: var(--cm-text-secondary); font-size: 14px; font-weight: 500; }
+  & .cm-forgot-password-link { color: var(--cm-accent-primary); font-size: 14px; }
+  & .cm-forgot-password-link:hover { text-decoration: underline; }
+
+  & input.input-text {
+    box-sizing: border-box;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--cm-border-color);
+    border-radius: 10px;
+    background: var(--cm-bg-input);
+    box-shadow: none;
+    color: #fff;
+    font-size: 16px;
+  }
+  & input.input-text:focus { border-color: var(--cm-accent-primary); outline: 2px solid var(--cm-accent-primary); outline-offset: 0; }
+  & input:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: 0 0 0 40px #0b1120 inset; }
+  & .show-password-input { width: 48px; height: 48px; }
+
+  & .cm-checkbox-label { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 20px; cursor: pointer; }
+  & .cm-checkbox-label input { width: 18px; height: 18px; margin: 0; accent-color: var(--cm-accent-primary); }
+
+  & button[type="submit"] {
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--cm-acao);
+    color: var(--cm-acao-texto);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+    transition: background-color .2s;
+  }
+  & button[type="submit"]:hover { background: var(--cm-acao-hover); }
+  & button[type="submit"]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  & .woocommerce-privacy-policy-text p,
+  & .cm-register-notice { margin: 0 0 18px; color: var(--cm-text-muted); font-size: 13px; line-height: 1.5; }
+
+  /* Recuperar senha: telas do WooCommerce, sem template próprio. */
+  &:is(.woocommerce-lost-password *) {
+    & #content > .woocommerce { width: min(420px, 100%); margin: 0 auto; font-size: 15px; line-height: 1.55; }
+    & .form-row { float: none; width: 100%; }
+    & form > p { margin: 0 0 18px; }
+    & :is(form > p:last-of-type, #content p:last-child) { margin-bottom: 0; }
+  }
+}
+
+@media (max-width: 600px) {
+  body.woocommerce-account:not(.logged-in) #main { padding: 28px 16px 40px !important; }
+  body.woocommerce-account:not(.logged-in) #main .cm-auth-card { padding: 22px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.woocommerce-account:not(.logged-in) #main::before { animation: none; }
+}

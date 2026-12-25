@@ -868,3 +868,9 @@ demo está em uso, comparar com `BINARY demo_audio`.
   service worker de propósito. `scope` é `/` para o login do WordPress abrir dentro do aplicativo.
 - **Endereço do painel (2026-12-24):** guia, mês, filtros e página ficam na URL (`rota` em `painel.js`).
   O `popstate` de `navegacao.js` ignora o painel; sem isso cada "voltar" recarregava a página.
+- **Telas de entrada (2026-12-24):** `login.css` (wp-login) e `entrar.css` (Minha Conta sem login).
+  O rodapé encosta no fim da janela pelo flex de `#wrapper:has(> #footer)`, em `style.css`.
+- **E-mails da loja (2026-12-24):** molde em `woocommerce/emails/`, estilo em `inc/cmidi-emails.php`.
+  Logo, rodapé, assunto, título e mensagem final ficam no banco (WooCommerce → Configurações → E-mails).
+  Os MIDIs são enviados à mão, por outro e-mail: nenhum produto tem arquivo para baixar, então não
+  prometer download. Ao atualizar o WooCommerce, conferir se os três moldes ficaram desatualizados.
