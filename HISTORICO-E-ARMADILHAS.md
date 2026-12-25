@@ -827,8 +827,9 @@ demo está em uso, comparar com `BINARY demo_audio`.
   fica só no painel do WooCommerce, nunca no repo.
 - **InfinitePay, itens e avisos (2026-12-25):** vai uma linha por música; se a soma não der o total, uma
   linha só com os nomes. O pedido nasce "pendente", estado em que o WooCommerce não manda e-mail nem
-  aviso no aplicativo: o gateway dispara o "Pedido recebido" (com botão de pagar) e o aviso, uma vez.
-  Na confirmação apaga `_wc_push_notification_sent`, senão o aviso do pagamento não sai. O aviso usa
+  aviso no aplicativo: o gateway dispara o "Pedido recebido" (com botão de pagar), o "aguardando
+  pagamento" da loja e o aviso, uma vez.
+  Na confirmação apaga `_wc_push_notification_sent` e a marca do "novo pedido", senão os avisos do pagamento não saem. O aviso usa
   classes internas do WooCommerce (`Internal\PushNotifications`): conferir ao atualizar.
   Pedido não pago é cancelado após 4320 min (`woocommerce_hold_stock_minutes`, no banco), como o link.
 - **Ordem do pagamento (2026-12-24):** a ordem geral (InfinitePay primeiro) e os nomes das
