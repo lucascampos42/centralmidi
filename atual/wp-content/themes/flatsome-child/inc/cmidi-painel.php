@@ -832,7 +832,9 @@ function cm_admin_create_product_from_orphan_ajax() {
 
     // Evita produto repetido (clique duplo, painel aberto em duas abas): um por vez; a trava cai no fim do pedido.
     global $wpdb;
-    $wpdb->get_var("SELECT GET_LOCK('cmidi_lancar', 15)");
+    if (!$wpdb->get_var("SELECT GET_LOCK('cmidi_lancar', 15)")) {
+        wp_send_json_error('Outra música está sendo lançada agora. Tente de novo.');
+    }
     $path = CentralMidi_DB::demo_livre($path);
     if (is_wp_error($path)) {
         wp_send_json_error($path->get_error_message());
@@ -943,7 +945,7 @@ function cm_admin_create_product_from_orphan_ajax() {
     $path = CentralMidi_DB::arquivar_demo($path, $num_mes, $num_ano);
 
     $now = current_time('mysql');
-    $wpdb->insert(
+    $gravou = $wpdb->insert(
         CentralMidi_DB::table_name(),
         array(
             'product_id'       => $product_id,
@@ -961,6 +963,11 @@ function cm_admin_create_product_from_orphan_ajax() {
         ),
         array('%d', '%d', '%d', '%d', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s')
     );
+
+    if (!$gravou) {
+        wp_delete_post($product_id, true);
+        wp_send_json_error('Não foi possível gravar a música. Nada foi lançado; tente de novo.');
+    }
 
     delete_option(cmidi_lanc_chave($path));
     wp_send_json_success(array(
@@ -985,54 +992,38 @@ function cm_admin_upload_missing_demo_ajax() {
     if ($file['error'] !== UPLOAD_ERR_OK) {
         wp_send_json_error('Erro no upload do arquivo (código: ' . $file['error'] . ')');
     }
-
-    $product_id  = isset($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
-    $target_path = isset($_POST['target_path']) ? sanitize_text_field($_POST['target_path']) : '';
-
-    $orig_name = sanitize_file_name($file['name']);
-    $ext = strtolower(pathinfo($orig_name, PATHINFO_EXTENSION));
-    if (!in_array($ext, array('mp3', 'mid', 'midi'), true)) {
-        wp_send_json_error('Formato inválido. Apenas arquivos MP3 ou MIDI são permitidos.');
+    $erro = cmidi_erro_mp3($file);
+    if ($erro) {
+        wp_send_json_error($erro);
     }
 
-    $base_demos_dir = rtrim(ABSPATH, '/') . '/demos';
+    $product_id = isset($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
 
-    // Determina o destino final dentro de /demos/
-    if (!empty($target_path)) {
-        // Normaliza caminho relativo (ex: /demos/102026/arquivo.mp3 -> demos/102026/arquivo.mp3)
-        $clean_rel = ltrim(trim($target_path), '/');
-        // Se já começar com 'demos/', remove para concatenar com $base_demos_dir
-        if (strpos($clean_rel, 'demos/') === 0) {
-            $clean_rel = substr($clean_rel, 6);
-        }
-        $dest_full = $base_demos_dir . '/' . $clean_rel;
-    } else {
-        $cur_folder = date('mY'); // ex: 102026
-        $clean_rel = $cur_folder . '/' . $orig_name;
-        $dest_full = $base_demos_dir . '/' . $clean_rel;
+    // Sem sanitize_text_field: ele altera nomes com %.
+    $alvo = isset($_POST['target_path']) && is_string($_POST['target_path']) ? trim(wp_unslash($_POST['target_path'])) : '';
+    if ($alvo === '') {
+        $alvo = wp_date('mY') . '/' . CentralMidi_DB::nome_demo(wp_unslash($file['name']));
+    }
+    $clean_rel = preg_replace('#^(?:https?://(?:www\.)?centralmidi\.com\.br)?/*(?:demos/)?#i', '', $alvo);
+    if (!preg_match('#^(?:[^/\\\\\x00-\x1f:]+/)*[^/\\\\\x00-\x1f:]+\.mp3$#i', $clean_rel) || preg_match('#(?:^|/)\.#', $clean_rel)) {
+        wp_send_json_error('Caminho da demo inválido. Corrija o endereço da demo no produto.');
     }
 
-    // Segurança contra Directory Traversal
-    $dest_dir = dirname($dest_full);
-    if (!is_dir($dest_dir)) {
-        if (!wp_mkdir_p($dest_dir)) {
-            wp_send_json_error('Não foi possível criar a pasta de destino: ' . esc_html($dest_dir));
-        }
+    $dest_full = rtrim(ABSPATH, '/') . '/demos/' . $clean_rel;
+    if (file_exists($dest_full)) {
+        wp_send_json_error('Já existe um arquivo nesse caminho. Nada foi substituído. Rode a auditoria de novo.');
     }
-
-    // Move o arquivo temporário para o destino físico
+    if (!wp_mkdir_p(dirname($dest_full))) {
+        wp_send_json_error('Não foi possível criar a pasta de destino.');
+    }
     if (!@move_uploaded_file($file['tmp_name'], $dest_full)) {
-        // Tenta copy + unlink como alternativa caso move_uploaded_file falhe por restrição de permissão
-        if (!@copy($file['tmp_name'], $dest_full)) {
-            wp_send_json_error('Falha ao gravar arquivo em: ' . esc_html($dest_full) . '. Verifique as permissões de escrita da pasta.');
-        }
-        @unlink($file['tmp_name']);
+        wp_send_json_error('Não foi possível gravar o arquivo.');
     }
 
     @chmod($dest_full, 0644);
 
     // Salva o caminho definitivo no banco para o produto
-    $rel_demo_audio = '/demos/' . ltrim($clean_rel, '/');
+    $rel_demo_audio = '/demos/' . $clean_rel;
     if ($product_id > 0 && class_exists('CentralMidi_DB')) {
         CentralMidi_DB::set_demo_audio($product_id, $rel_demo_audio);
 
@@ -1055,6 +1046,18 @@ function cm_admin_upload_missing_demo_ajax() {
 }
 
 /* ---------- Lançamentos: demos do mês, em /demos/MMAAAA/ ---------- */
+
+/** Motivo para recusar o arquivo enviado como demo, ou ''. */
+function cmidi_erro_mp3($arquivo) {
+    if (!preg_match('/\.mp3$/i', $arquivo['name'])) {
+        return 'Só MP3. A pasta de demos é pública: o MIDI ficaria de graça.';
+    }
+    $inicio = (string) file_get_contents($arquivo['tmp_name'], false, null, 0, 3);
+    if (strncmp($inicio, 'ID3', 3) !== 0 && !(strlen($inicio) > 1 && $inicio[0] === "\xFF" && (ord($inicio[1]) & 0xE0) === 0xE0)) {
+        return 'O conteúdo não é um MP3.';
+    }
+    return $arquivo['size'] > 50 * MB_IN_BYTES ? 'Arquivo maior que 50 MB.' : '';
+}
 
 function cmidi_painel_verificar() {
     check_ajax_referer('pa_admin_nonce', '_wpnonce');
@@ -1124,12 +1127,11 @@ function cm_admin_lancamentos_ajax() {
     }
 
     if ($pedida === '') {
-        foreach ($meses as $mes) {
-            if (!$mes['nova']) {
-                $pedida = $mes['pasta'];
-                break;
-            }
-        }
+        // Abre no mês mais novo com música pendente; sem nenhuma, no mais novo que existe.
+        $existem   = array_filter($meses, function ($m) { return !$m['nova']; });
+        $pendentes = array_filter($existem, function ($m) { return $m['pendentes'] > 0; });
+        $abrir     = reset($pendentes) ?: reset($existem);
+        $pedida    = $abrir ? $abrir['pasta'] : '';
     }
 
     // O mesmo nome de arquivo já lançado em outra pasta: provável repetida.
@@ -1191,13 +1193,9 @@ function cm_admin_enviar_lancamento_ajax() {
     if (!$arquivo || !is_string($arquivo['tmp_name']) || $arquivo['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($arquivo['tmp_name'])) {
         wp_send_json_error('O arquivo não chegou inteiro. Envie de novo.');
     }
-    if (!preg_match('/\.mp3$/i', $arquivo['name'])) {
-        wp_send_json_error('Só MP3. A pasta de demos é pública: o MIDI ficaria de graça.');
-    }
-    $inicio = (string) file_get_contents($arquivo['tmp_name'], false, null, 0, 3);
-    $eh_mp3 = strncmp($inicio, 'ID3', 3) === 0 || (strlen($inicio) > 1 && $inicio[0] === "\xFF" && (ord($inicio[1]) & 0xE0) === 0xE0);
-    if (!$eh_mp3 || $arquivo['size'] > 50 * MB_IN_BYTES) {
-        wp_send_json_error($eh_mp3 ? 'Arquivo maior que 50 MB.' : 'O conteúdo não é um MP3.');
+    $erro = cmidi_erro_mp3($arquivo);
+    if ($erro) {
+        wp_send_json_error($erro);
     }
 
     $nome = CentralMidi_DB::nome_demo(wp_unslash($arquivo['name']));
@@ -1289,7 +1287,9 @@ function cm_admin_salvar_lancamento_ajax() {
     }
 
     $chave = cmidi_lanc_chave($path);
-    $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 10)', $chave));
+    if (!$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 10)', $chave))) {
+        wp_send_json_error('Outra pessoa está salvando esta música. Tente de novo.');
+    }
     wp_cache_delete($chave, 'options');
     wp_cache_delete('notoptions', 'options');
     $d     = CentralMidi_DB::deduzir_demo(basename($path));
@@ -1312,7 +1312,7 @@ function cm_admin_publicar_lancamento_ajax() {
     cmidi_painel_verificar();
     $path  = isset($_POST['path']) ? (string) wp_unslash($_POST['path']) : '';
     $dados = get_option(cmidi_lanc_chave($path));
-    if (!$dados || empty($dados['pronta']) || !preg_match('#^/demos/(\d{2})(\d{4})/[^/]+$#', $path, $m)) {
+    if (!$dados || empty($dados['pronta']) || !preg_match('#^/demos/(0[1-9]|1[0-2])(20\d{2})/[^/]+$#', $path, $m)) {
         wp_send_json_error('Esta música não está mais marcada como pronta.');
     }
     // Padrão da loja: "Música#RLM V.2 [pro]".

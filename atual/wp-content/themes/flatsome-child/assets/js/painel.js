@@ -276,7 +276,7 @@ new Vue({
     // Mostra o que foi feito em outro computador.
     setInterval(() => {
       const l = this.lanc;
-      if (this.activeTab === 'lancamentos' && !document.hidden && l.pasta && !l.carregando && !l.enviando && !l.publicando) this.abrirMes(l.pasta, true);
+      if (this.activeTab === 'lancamentos' && !document.hidden && !l.carregando && !l.enviando && !l.publicando) this.abrirMes(l.pasta, true);
     }, 15000);
     setInterval(() => {
       if (this.activeTab === 'pedidos' && !document.hidden && !this.pedidos.carregando) this.carregarPedidos(this.pedidos.pagina, true);
@@ -820,7 +820,11 @@ new Vue({
     },
     async enviarLancamentos(arquivos) {
       const lanc = this.lanc;
-      if (!arquivos.length || lanc.enviando || !this.mesAberto) return;
+      if (!arquivos.length || !this.mesAberto) return;
+      if (lanc.enviando || lanc.publicando) {
+        this.showToast('Espere terminar o que está em andamento e envie de novo.', 'error');
+        return;
+      }
       const pasta = lanc.pasta;
       lanc.falhas = arquivos.filter(a => !/\.mp3$/i.test(a.name)).map(a => ({ nome: a.name, motivo: 'Não é MP3.' }));
       const fila = arquivos.filter(a => /\.mp3$/i.test(a.name));

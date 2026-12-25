@@ -20,7 +20,7 @@ function cmidi_register_contact_messages_cpt() {
     $labels = array(
         'name'               => 'Mensagens de Contato',
         'singular_name'      => 'Mensagem de Contato',
-        'menu_name'          => 'Mensagens (' . cmidi_count_unread_messages() . ')',
+        'menu_name'          => is_admin() ? 'Mensagens (' . cmidi_count_unread_messages() . ')' : 'Mensagens',
         'name_admin_bar'     => 'Mensagem',
         'all_items'          => 'Todas as Mensagens',
         'view_item'          => 'Ver Mensagem',
@@ -221,6 +221,18 @@ function cmidi_render_contact_form() {
     return ob_get_clean();
 }
 
+// Até 10 envios por hora de cada IP (contato e newsletter).
+// shortcut: limite por IP em transient, trocar por captcha se robôs passarem.
+function cmidi_muitas_tentativas($prefixo) {
+    $chave = $prefixo . md5($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '');
+    $tentativas = (int) get_transient($chave);
+    if ($tentativas >= 10) {
+        return true;
+    }
+    set_transient($chave, $tentativas + 1, HOUR_IN_SECONDS);
+    return false;
+}
+
 // 5. Endpoint AJAX para Processar o Envio do Formulário
 add_action('wp_ajax_cmidi_submit_contact', 'cmidi_process_contact_submission');
 add_action('wp_ajax_nopriv_cmidi_submit_contact', 'cmidi_process_contact_submission');
@@ -249,6 +261,10 @@ function cmidi_process_contact_submission() {
 
     if (!is_email($email)) {
         wp_send_json_error(array('message' => 'Por favor, informe um endereço de e-mail válido.'));
+    }
+
+    if (cmidi_muitas_tentativas('cmidi_contato_')) {
+        wp_send_json_error(array('message' => 'Muitas mensagens seguidas. Tente de novo daqui a uma hora ou use o WhatsApp.'));
     }
 
     $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field($_SERVER['REMOTE_ADDR']) : '';

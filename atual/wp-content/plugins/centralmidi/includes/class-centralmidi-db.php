@@ -475,8 +475,9 @@ class CentralMidi_DB {
 
     /**
      * Insert a new artist, returning its ID (or existing ID if name already present).
+     * Sem $foto_id, a foto de quem já existe fica como está; 0 remove.
      */
-    public static function add_artista($nome, $foto_id = 0) {
+    public static function add_artista($nome, $foto_id = null) {
         return self::add_referencia(self::artistas_table_name(), $nome, array('foto_id' => $foto_id));
     }
 
@@ -1834,6 +1835,7 @@ class CentralMidi_DB {
         }
         $rel  = '/demos' . substr($real, strlen($demos));
         $usos = self::demos_em_uso();
+        // Lista vazia = a consulta falhou: na dúvida, nenhuma demo está livre para apagar.
         if (!$usos || isset($usos[$rel])) {
             return new WP_Error('em_uso', 'Esta demo já é usada por um produto.');
         }
@@ -1867,7 +1869,7 @@ class CentralMidi_DB {
      * Nome com que uma demo enviada é gravada: mantém [pro], (ao vivo) e o _RLM do final.
      */
     public static function nome_demo($nome) {
-        $nome = remove_accents(basename(str_replace('\\', '/', (string) $nome)));
+        $nome = remove_accents(basename(str_replace(array('\\', '#'), array('/', ' '), (string) $nome)));
         $nome = preg_replace('/\.mp3$/i', '', $nome);
         $nome = preg_replace('/\.(?=ph|cgi|pl|py|sh|asp|js|htm|htaccess)/i', '_', $nome);
         $nome = preg_replace('/[^A-Za-z0-9 _.,\-()\[\]{}\'&+!]+/', '', $nome);

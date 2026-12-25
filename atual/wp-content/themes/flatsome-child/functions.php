@@ -428,31 +428,6 @@ add_filter('woocommerce_order_button_text', function() { return 'Finalizar pedid
 remove_action('woocommerce_before_shop_loop_item', 'woocommerce_template_loop_product_link_open', 10);
 remove_action('woocommerce_after_shop_loop_item', 'woocommerce_template_loop_product_link_close', 5);
 
-// 6. OTIMIZAÇÃO DE BUSCA - Cache + Limite
-add_action('pre_get_posts', 'cmidi_optimize_search_query');
-function cmidi_optimize_search_query($query) {
-    if (!is_admin() && $query->is_search() && $query->is_post_type('product')) {
-        // LIMIT 30 resultados
-        $query->set('posts_per_page', 30);
-        
-        // Busca apenas em título (mais rápido que LIKE em todo conteúdo)
-        $query->set('search_fields', array('post_title'));
-        
-        // Performance: não contar founded rows desnecessárias
-        $query->set('no_found_rows', true);
-        
-        // Cache de transient para resultados
-        $s = get_search_query();
-        if ($s) {
-            $cache_key = 'cmidi_search_' . md5($s);
-            $cached = get_transient($cache_key);
-            if ($cached === false) {
-                // Não faz nada aqui - o cache será populado após a query executar
-            }
-        }
-    }
-}
-
 // 5. Muda o texto de 'Adicionar ao carrinho' para 'Comprar' globalmente
 add_filter('woocommerce_product_add_to_cart_text', 'cmidi_custom_add_to_cart_text');
 add_filter('woocommerce_product_single_add_to_cart_text', 'cmidi_custom_add_to_cart_text');

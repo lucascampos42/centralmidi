@@ -773,6 +773,18 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - Lista "Sem produto": o Mês já vem com o mês atual. Antes vinha vazio e, criado assim,
   o produto ficava com o mês só na tabela própria, sem o termo `mes_de_lancamento`;
   agora o servidor marca o termo também (2026-12-24).
+- Revisão do painel (2026-12-24):
+  - `add_artista($nome)` sem foto apagava a foto de quem já existia (cadastro de artista,
+    `upsert` e telas do plugin). Agora só mexe na foto se ela for informada; `0` remove.
+  - "Upload MP3" da auditoria aceitava caminho com `..` e MIDI: só MP3 de verdade, dentro
+    de `/demos/`, sem substituir arquivo existente.
+  - `GET_LOCK` sem sucesso agora interrompe; falha ao gravar o MIDI desfaz o produto.
+  - `demo_livre()` recusa quando a lista de uso vem vazia **de propósito**: é sinal de
+    consulta com erro, e liberar permitiria apagar demo em uso.
+  - `demos_em_uso()` leva ~0,12 s em produção; sem cache de propósito (cache velho = risco
+    de apagar demo em uso). `LM`/`RL` viram `RLM` de propósito.
+  - `backup-demos/` fica ao lado de `public_html`: não mover para `wp-content` (é público).
+  - Contato e newsletter: até 10 envios por hora por IP (`cmidi_muitas_tentativas`).
 
 ## 3.10 JS do tema reescrito (2026-12-24)
 

@@ -69,14 +69,9 @@ function cmidi_newsletter_inscrever() {
         wp_send_json_error(array('message' => 'Confira o e-mail e tente de novo.'));
     }
 
-    // shortcut: limite por IP em transient, trocar por captcha se robôs passarem.
-    $ip       = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '';
-    $chave    = 'cmidi_news_' . md5($ip);
-    $tentativas = (int) get_transient($chave);
-    if ($tentativas >= 10) {
+    if (cmidi_muitas_tentativas('cmidi_news_')) {
         wp_send_json_error(array('message' => 'Muitas tentativas. Tente de novo daqui a uma hora.'));
     }
-    set_transient($chave, $tentativas + 1, HOUR_IN_SECONDS);
 
     $existe = get_posts(array('post_type' => 'cmidi_inscrito', 'title' => $email, 'post_status' => 'publish', 'fields' => 'ids', 'numberposts' => 1));
     if (!$existe && !wp_insert_post(array('post_type' => 'cmidi_inscrito', 'post_title' => $email, 'post_status' => 'publish'))) {

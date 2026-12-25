@@ -461,7 +461,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
                       <label class="button primary button-sm" :class="{ 'is-disabled': m.isUploading }" style="margin: 0; cursor: pointer;" title="Fazer upload do arquivo MP3 deste demo">
                         <span v-if="m.isUploading">Enviando...</span>
                         <span v-else>Upload MP3</span>
-                        <input type="file" accept=".mp3,.mid,.midi,audio/mpeg" @change="uploadMissingDemoFile($event, m, idx)" style="display: none;" :disabled="m.isUploading">
+                        <input type="file" accept=".mp3,audio/mpeg" @change="uploadMissingDemoFile($event, m, idx)" style="display: none;" :disabled="m.isUploading">
                       </label>
                     </div>
                   </td>
@@ -488,7 +488,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           <span v-if="lanc.enviando" role="status">Enviando {{ lanc.feitos }} de {{ lanc.total }} para {{ mesAberto.nome }}</span>
           <span v-else-if="mesAberto"><b>Arraste os MP3 de {{ mesAberto.nome }} para cá</b> ou clique para escolher.{{ mesAberto.nova ? ' A pasta do mês é criada sozinha.' : '' }}</span>
           <progress v-if="lanc.enviando" class="lote-progresso" :value="lanc.feitos" :max="lanc.total"></progress>
-          <input type="file" accept=".mp3,audio/mpeg" multiple @change="escolherLancamentos">
+          <input type="file" accept=".mp3,audio/mpeg" multiple :disabled="lanc.enviando || lanc.publicando" @change="escolherLancamentos">
         </label>
 
         <div v-if="lanc.falhas.length" class="falhas" role="alert">
