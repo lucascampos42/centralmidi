@@ -874,3 +874,6 @@ demo está em uso, comparar com `BINARY demo_audio`.
   Logo, rodapé, assunto, título e mensagem final ficam no banco (WooCommerce → Configurações → E-mails).
   Os MIDIs são enviados à mão, por outro e-mail: nenhum produto tem arquivo para baixar, então não
   prometer download. Ao atualizar o WooCommerce, conferir se os três moldes ficaram desatualizados.
+- **Aba E-mails no painel (2026-12-25):** grava nas opções do próprio WooCommerce; só as duas cores são
+  nossas (`cmidi_email_cor_topo` e `cmidi_email_cor_destaque`). A frase de abertura fica no código, em
+  `inc/cmidi-emails.php`. O quadro da prévia tem `:key` para cada atualização não entrar no "voltar".

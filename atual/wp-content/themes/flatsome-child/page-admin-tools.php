@@ -55,6 +55,9 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'fotos' }" @click="activeTab = 'fotos'">
             <i class="ri-image-line" aria-hidden="true"></i> <span>Fotos<span class="so-largo"> de artistas</span></span>
           </button>
+          <button type="button" class="tab-nav-btn" :class="{ 'is-active': activeTab === 'emails' }" @click="activeTab = 'emails'">
+            <i class="ri-mail-line" aria-hidden="true"></i> E-mails
+          </button>
         </div>
         <div class="barra-fim">
           <button type="button" class="button quieto icone" aria-label="Alternar tema claro e escuro" title="Tema claro ou escuro" @click="alternarTema"><i class="ri-contrast-2-line" aria-hidden="true"></i></button>
@@ -627,6 +630,70 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           </div>
         </div>
         <div v-else class="vazio"><i class="ri-user-search-line" aria-hidden="true"></i>{{ fotosBuscou ? 'Nenhum artista encontrado.' : 'Busque um artista para ver ou trocar a foto.' }}</div>
+      </div>
+
+      <!-- E-MAILS -->
+      <div v-show="activeTab === 'emails'" class="painel-aba emails">
+        <p v-if="emails.erro" class="code-danger" role="alert">{{ emails.erro }} <button type="button" class="button button-sm" @click="carregarEmails">Tentar de novo</button></p>
+        <div v-else-if="!emails.itens.length" class="vazio"><span class="save-spinner"></span></div>
+        <template v-else>
+          <nav class="emails-lista" aria-label="E-mails da loja">
+            <button type="button" class="emails-item" :class="{ 'is-active': emails.aberto === 'aparencia' }" :aria-current="String(emails.aberto === 'aparencia')" @click="trocarEmail('aparencia')"><span><strong>Aparência</strong><small>Logo, cores e rodapé de todos</small></span></button>
+            <template v-for="g in [['Para o cliente', emails.itens.filter(e => !e.para)], ['Para a loja', emails.itens.filter(e => e.para)]]">
+              <h2>{{ g[0] }}</h2>
+              <div v-for="e in g[1]" :key="e.id" class="emails-linha">
+                <input type="checkbox" :checked="e.ligado" :disabled="e.salvando || e.id === 'customer_reset_password'" :aria-label="'Enviar: ' + e.nome"
+                       :title="e.id === 'customer_reset_password' ? 'Precisa ficar ligado: é por ele que o cliente recupera a senha.' : e.ligado ? 'Ligado. Desmarque para não enviar.' : 'Desligado. Marque para enviar.'" @click.prevent="alternarEmail(e)">
+                <button type="button" class="emails-item" :class="{ 'is-active': emails.aberto === e.id }" :aria-current="String(emails.aberto === e.id)" @click="trocarEmail(e.id)"><span><strong>{{ e.nome }}</strong><small v-if="!e.ligado">Desligado</small></span></button>
+              </div>
+            </template>
+          </nav>
+
+          <form v-if="emailAberto || emails.aberto === 'aparencia'" class="emails-form" @submit.prevent="salvarEmail">
+            <template v-if="emailAberto">
+              <div><h2>{{ emailAberto.nome }}</h2><p>{{ emailAberto.quando }}<template v-if="emailAberto.para"> Vai para {{ emailAberto.para }}.</template></p></div>
+              <label>Assunto<input type="text" v-model="emails.rascunho.assunto" maxlength="150" required></label>
+              <label>Título<input type="text" v-model="emails.rascunho.titulo" maxlength="80" required></label>
+              <div class="campo">
+                <span id="rotulo-mensagem">Mensagem final</span>
+                <div class="acoes">
+                  <button type="button" class="button button-sm" @mousedown.prevent @click="formatar('bold')"><i class="ri-bold" aria-hidden="true"></i> Negrito</button>
+                  <button type="button" class="button button-sm" @mousedown.prevent @click="formatar('createLink')"><i class="ri-link" aria-hidden="true"></i> Link</button>
+                </div>
+                <div ref="mensagem" class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rotulo-mensagem"
+                     @input="emails.rascunho.mensagem = $event.target.innerHTML" @paste.prevent="colarTexto"></div>
+              </div>
+              <p>Estes códigos viram os dados de verdade: <template v-if="!/account|password/.test(emailAberto.id)"><code>{order_number}</code> número do pedido, <code>{order_date}</code> data, </template><code>{store_email}</code> e-mail da loja.</p>
+            </template>
+            <template v-else>
+              <div><h2>Aparência</h2><p>Vale para todos os e-mails da loja.</p></div>
+              <div class="campo">
+                <span>Logo</span>
+                <div class="emails-logo" :style="{ background: emails.rascunho.topo }"><img v-if="emails.rascunho.logo" :src="emails.rascunho.logo" alt="Logo atual"></div>
+                <div class="foto-acoes"><label class="button button-sm">Trocar logo<input type="file" accept="image/png,image/jpeg" @change="escolherLogo"></label></div>
+              </div>
+              <label class="cor">Cor do topo<input type="color" v-model="emails.rascunho.topo"></label>
+              <label class="cor">Cor de destaque<input type="color" v-model="emails.rascunho.destaque"></label>
+              <label>Rodapé<textarea v-model="emails.rascunho.rodape" rows="3" maxlength="400"></textarea></label>
+            </template>
+            <div class="acoes">
+              <button type="submit" class="button primary" :disabled="!emailMudou || emails.salvando">{{ emails.salvando ? 'Salvando...' : 'Salvar' }}</button>
+              <button v-if="emailMudou" type="button" class="button quieto" :disabled="emails.salvando" @click="abrirEmail(emails.aberto)">Desfazer</button>
+              <span v-if="emailMudou" class="nao-salvo">Ainda não salvo</span>
+            </div>
+            <div class="campo emails-teste">
+              <label>Enviar um teste para<input type="text" inputmode="email" v-model="emails.teste" @keydown.enter.prevent="testarEmail"></label>
+              <button type="button" class="button" :disabled="emails.testando" @click="testarEmail">{{ emails.testando ? 'Enviando...' : 'Enviar teste' }}</button>
+            </div>
+          </form>
+
+          <section class="emails-previa" aria-label="Prévia">
+            <div v-if="emails.montando" class="carregando" role="status" aria-label="Montando a prévia"></div>
+            <p>{{ emails.erroPrevia || 'Assunto: ' + emails.assunto }}</p>
+            <!-- key: recriar o quadro evita que cada prévia entre no "voltar" do navegador. -->
+            <iframe :key="previaHtml" title="Prévia do e-mail" sandbox="" :srcdoc="previaHtml"></iframe>
+          </section>
+        </template>
       </div>
 
       <cm-player v-if="player.url" :faixa="player" @trocar="tocarPar(player.par, $event)" @fechar="player = { url: '', titulo: '', par: null }"></cm-player>

@@ -216,6 +216,38 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 .admin-tools-page .ab button { height: 32px; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: 8px; background: none; color: var(--cm-text-muted); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1; text-transform: none; cursor: pointer; }
 .admin-tools-page .ab button.is-active { background: var(--cm-bg-card-hover); color: var(--cm-text-primary); }
 
+/* E-mails */
+.painel-aba.emails { display: grid; grid-template-columns: 236px minmax(300px, 400px) minmax(320px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 28px; padding-block: 0; overflow: hidden; }
+.emails > .code-danger, .emails > .vazio { grid-column: 1 / -1; align-self: center; text-align: center; }
+.emails-lista, .emails-form { min-height: 0; padding-block: 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--cm-border-color) transparent; }
+.admin-tools-page .emails h2 { margin: 0; color: var(--cm-text-primary); font-size: 18px; line-height: 1.3; letter-spacing: 0; text-transform: none; }
+.admin-tools-page .emails-lista h2 { margin: 20px 0 6px; color: var(--cm-text-muted); font-size: 13px; font-weight: 600; }
+.emails-linha { display: flex; align-items: center; gap: 8px; }
+.emails-linha input { flex: none; }
+.admin-tools-page .emails-item { flex: 1; display: flex; align-items: center; width: 100%; min-height: 40px; margin: 0; padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: var(--cm-text-secondary); font-size: 14px; letter-spacing: 0; line-height: 1.3; text-align: left; text-transform: none; cursor: pointer; }
+.emails-item strong { display: block; font-weight: 600; }
+.emails-item small { color: var(--cm-text-muted); font-size: 12px; font-weight: 400; }
+.admin-tools-page .emails-item:hover { background: var(--cm-bg-subtle); }
+.admin-tools-page .emails-item.is-active { background: var(--cm-bg-card-hover); color: var(--cm-text-primary); }
+.emails-form { display: flex; flex-direction: column; gap: 18px; margin: 0; padding-inline: 3px; }
+.emails-form > * { flex: none; }
+.admin-tools-page .emails-form input { font-weight: 400; }
+.emails-form label, .emails-form .campo { display: flex; flex-direction: column; gap: 7px; margin: 0; color: var(--cm-text-primary); font-size: 14px; font-weight: 600; }
+.emails-form .editor, .admin-tools-page .emails-form textarea { width: 100%; min-height: 84px; margin: 0; padding: 10px 12px; border: 1px solid var(--cm-border-color); border-radius: 10px; background: var(--cm-bg-input); color: var(--cm-text-primary); font-size: 14px; font-weight: 400; line-height: 1.55; box-shadow: none; }
+.emails-form .editor { min-height: 170px; overflow-wrap: anywhere; }
+.admin-tools-page .emails-form .editor p { margin: 0 0 10px; color: inherit; }
+.admin-tools-page .emails-form .editor a { color: var(--cm-accent-primary); text-decoration: underline; }
+.admin-tools-page .emails-form .foto-acoes label.button { flex-direction: row; font-size: 13px; }
+.admin-tools-page .emails-form .cor { flex-direction: row; align-items: center; justify-content: space-between; }
+.admin-tools-page .emails-form input[type="color"] { width: 64px; height: 38px; margin: 0; padding: 3px; border: 1px solid var(--cm-border-color); border-radius: 10px; background: var(--cm-bg-input); box-shadow: none; cursor: pointer; }
+.emails-logo { display: flex; padding: 22px; border-radius: 10px; }
+.emails-logo img { width: 190px; max-width: 100%; }
+.nao-salvo { color: var(--cor-m); font-size: 13px; }
+.emails-teste { padding-top: 18px; border-top: 1px solid var(--cm-border-subtle); }
+.emails-teste .button { align-self: flex-start; }
+.emails-previa { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-block: 20px; }
+.emails-previa iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-radius: 12px; background: #e6eaf0; }
+
 /* Avisos */
 .admin-toast { position: fixed; z-index: 9999; right: 28px; bottom: 96px; max-width: 420px; padding: 14px 18px; border-radius: 12px; background: var(--cm-text-primary); color: var(--cm-bg-body); font-size: 14px; font-weight: 600; box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
 .admin-toast.error { background: #c62828; color: #fff; }
@@ -228,13 +260,19 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 @keyframes cm-corre { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { .admin-tools-page * { animation-duration: 3s !important; transition: none !important; } }
 
+@media (max-width: 1180px) {
+  .painel-aba.emails { grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto; overflow: auto; }
+  .emails-lista, .emails-form { overflow: visible; }
+  .emails-previa { grid-column: 1 / -1; padding-top: 0; }
+  .emails-previa iframe { flex: none; height: 900px; }
+}
 @media (max-width: 849px) {
   .painel { height: auto; min-height: calc(100vh - var(--wp-admin--admin-bar--height, 0px)); overflow: visible; }
   /* Ao rolar, a linha da marca (52px) sai e as guias ficam. */
   .barra { position: sticky; z-index: 60; top: -52px; flex-wrap: wrap; gap: 0; height: auto; padding: 0 8px; }
   .barra .marca { padding-left: 8px; }
   .barra-fim { height: 52px; }
-  .admin-tabs-nav { order: 3; display: grid; grid-template-columns: repeat(5, auto); gap: 0; width: 100%; overflow: visible; }
+  .admin-tabs-nav { order: 3; display: grid; grid-template-columns: repeat(6, auto); gap: 0; width: 100%; overflow: visible; }
   .admin-tools-page .tab-nav-btn { flex-direction: column; justify-content: center; gap: 5px; height: 56px; padding: 0; border-radius: 0; box-shadow: inset 0 -2px transparent; font-size: clamp(10.5px, 2.9vw, 13px); }
   .admin-tools-page .tab-nav-btn i { font-size: 21px; }
   .admin-tools-page .tab-nav-btn:hover { background: none; }
@@ -242,6 +280,9 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
   .tab-nav-btn .tab-count, .so-largo { display: none; }
   .lancamentos > .secoes { scrollbar-width: none; }
   .painel-aba { padding: 16px; overflow: visible; }
+  .painel-aba.emails { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 0; overflow: visible; }
+  .emails-lista, .emails-form { padding-bottom: 0; }
+  .emails-form { scroll-margin-top: 60px; }
   .filtros > *, .filtros > .busca { flex: 1 1 140px; }
   .filtros > .busca { flex-basis: 100%; }
   .prod-table thead { display: none; }

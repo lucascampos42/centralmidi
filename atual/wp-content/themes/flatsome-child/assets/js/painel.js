@@ -66,6 +66,7 @@ new Vue({
   el: '#app',
   data: {
     activeTab: 'produtos',
+    emails: { itens: [], aberto: '', aparencia: {}, rascunho: {}, original: '', assunto: '', html: '', erro: '', erroPrevia: '', teste: '', montando: false, salvando: false, testando: false },
     pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', carregando: false, erro: '' },
     demoAudit: null,
     isAuditingDemos: false,
@@ -128,6 +129,17 @@ new Vue({
       if (this.telaLoja) return this.mesAberto ? 'mes ' + this.mesAberto.termo : '';
       return this.activeTab === 'produtos' ? 'todos' : '';
     },
+    emailAberto() {
+      return this.emails.itens.find(e => e.id === this.emails.aberto);
+    },
+    emailMudou() {
+      return !!this.emails.aberto && JSON.stringify(this.emails.rascunho) !== this.emails.original;
+    },
+    // A logo recém-escolhida ainda não está no servidor: entra na prévia por aqui.
+    previaHtml() {
+      const { html, rascunho, aparencia } = this.emails;
+      return rascunho.arquivo && aparencia.logo ? html.split(aparencia.logo).join(rascunho.logo) : html;
+    },
     // A tela atual em forma de endereço: atualizar, voltar e abrir em outro PC caem no mesmo lugar.
     rota() {
       const r = new URLSearchParams({ tela: this.activeTab });
@@ -139,6 +151,8 @@ new Vue({
         if (this.pedidos.pagina > 1) r.set('pagina', this.pedidos.pagina);
       } else if (this.activeTab === 'demos') {
         r.set('ver', this.demoSecao);
+      } else if (this.activeTab === 'emails') {
+        if (this.emails.aberto) r.set('ver', this.emails.aberto);
       } else if (this.activeTab === 'fotos') {
         if (this.fotosBusca) r.set('busca', this.fotosBusca);
       } else {
@@ -239,8 +253,13 @@ new Vue({
   watch: {
     activeTab(aba) {
       if (aba === 'demos' && !this.demoAudit && !this.isAuditingDemos) this.runDemoAudit();
+      if (aba === 'emails' && !this.emails.itens.length) this.carregarEmails();
       if (aba === 'pedidos') this.carregarPedidos(this.pedidos.pagina);
       if (aba === 'lancamentos' && !this.lanc.carregando && !this.lanc.enviando) this.abrirMes(this.lanc.pasta);
+    },
+    'emails.rascunho': {
+      handler() { if (this.emails.aberto) this.debouncedPrevia(); },
+      deep: true
     },
     filters: {
       handler() { if (JSON.stringify(this.filters) !== this.filtrosCarregados) this.debouncedLoad(); },
@@ -266,13 +285,14 @@ new Vue({
   created() {
     this.debouncedLoad = this.debounce(() => this.loadProducts(1), 300);
     this.debouncedFotos = this.debounce(() => this.buscarFotosArtistas(), 300);
+    this.debouncedPrevia = this.debounce(() => this.montarPrevia(), 400);
     this.aplicarRota();
     addEventListener('popstate', () => {
       if (this.lanc.enviando || this.lanc.publicando) history.pushState(null, '', '?' + this.rota);
       else this.aplicarRota();
     });
     this.init();
-    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando) e.preventDefault(); });
+    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando || this.emailMudou) e.preventDefault(); });
     // Mostra o que foi feito em outro computador.
     setInterval(() => {
       const l = this.lanc;
@@ -296,7 +316,7 @@ new Vue({
     },
     aplicarRota() {
       const r = new URLSearchParams(location.search);
-      const tela = ['lancamentos', 'pedidos', 'demos', 'fotos'].includes(r.get('tela')) ? r.get('tela') : 'produtos';
+      const tela = ['lancamentos', 'pedidos', 'demos', 'fotos', 'emails'].includes(r.get('tela')) ? r.get('tela') : 'produtos';
       const ver = r.get('ver') || '';
       const listaAntes = this.listaProdutos;
       const outraTela = this.activeTab !== tela;
@@ -315,6 +335,9 @@ new Vue({
         this.paginaRota = 0;
       } else if (tela === 'demos') {
         if (['pairs', 'orphans', 'fixable', 'missing'].includes(ver)) this.demoSecao = ver;
+      } else if (tela === 'emails') {
+        if (!this.emails.itens.length) this.emailRota = ver;
+        else if (ver && ver !== this.emails.aberto && !this.trocarEmail(ver)) this.$nextTick(() => history.pushState(null, '', '?' + this.rota));
       } else if (tela === 'fotos') {
         this.fotosBusca = r.get('busca') || '';
         this.debouncedFotos();
@@ -358,6 +381,129 @@ new Vue({
     filtrarPedidos(filtro) {
       Object.assign(this.pedidos, { filtro, itens: [] });
       this.carregarPedidos(1);
+    },
+    async chamarEmails(acao, extra) {
+      try {
+        const res = await this.callApi(acao, extra);
+        if (!res || !res.success) throw new Error((res && res.data) || 'Não deu certo. Tente de novo.');
+        return res.data || {};
+      } catch (e) {
+        throw e instanceof TypeError || e instanceof SyntaxError ? new Error('Sem conexão com o servidor.') : e;
+      }
+    },
+    async carregarEmails() {
+      this.emails.erro = '';
+      try {
+        const d = await this.chamarEmails('cm_admin_emails');
+        Object.assign(this.emails, { teste: d.teste, aparencia: d.aparencia, itens: d.itens.map(e => ({ ...e, salvando: false })) });
+        this.abrirEmail(this.emailRota || d.itens[0].id);
+      } catch (e) {
+        this.emails.erro = e.message;
+      }
+    },
+    trocarEmail(id) {
+      if (id === this.emails.aberto) return true;
+      if (this.emailMudou && !confirm('As mudanças deste e-mail não foram salvas. Sair mesmo assim?')) return false;
+      this.abrirEmail(id);
+      // Em tela estreita a edição fica abaixo da lista.
+      if (innerWidth < 850) this.$nextTick(() => document.querySelector('.emails-form').scrollIntoView());
+      return true;
+    },
+    abrirEmail(id) {
+      const em = this.emails;
+      const item = em.itens.find(e => e.id === id) || (id === 'aparencia' ? null : em.itens[0]);
+      em.rascunho = item ? { assunto: item.assunto, titulo: item.titulo, mensagem: item.mensagem } : { ...em.aparencia, arquivo: null };
+      em.original = JSON.stringify(em.rascunho);
+      em.aberto = item ? item.id : id;
+      this.$nextTick(() => { if (this.$refs.mensagem) this.$refs.mensagem.innerHTML = em.rascunho.mensagem; });
+    },
+    dadosEmail() {
+      const { arquivo, logo, ...campos } = this.emails.rascunho;
+      return { id: this.emails.aberto, ...campos };
+    },
+    async montarPrevia() {
+      const em = this.emails;
+      const pedido = this.pedidoPrevia = (this.pedidoPrevia || 0) + 1;
+      em.montando = true;
+      try {
+        const d = await this.chamarEmails('cm_admin_email_previa', this.dadosEmail());
+        if (pedido === this.pedidoPrevia) Object.assign(em, { assunto: d.assunto, html: d.html, erroPrevia: '' });
+      } catch (e) {
+        if (pedido === this.pedidoPrevia) em.erroPrevia = e.message;
+      } finally {
+        if (pedido === this.pedidoPrevia) em.montando = false;
+      }
+    },
+    async salvarEmail() {
+      const em = this.emails;
+      const { aberto, rascunho } = em;
+      const enviado = JSON.stringify(rascunho);
+      em.salvando = true;
+      try {
+        const d = await this.chamarEmails('cm_admin_email_salvar', { ...this.dadosEmail(), ...(rascunho.arquivo ? { logo: rascunho.arquivo } : {}) });
+        const salvo = JSON.parse(enviado);
+        if (aberto === 'aparencia') {
+          em.aparencia = { topo: salvo.topo, destaque: salvo.destaque, rodape: salvo.rodape, logo: d.logo };
+          if (em.aberto === aberto) this.abrirEmail(aberto);
+        } else {
+          Object.assign(em.itens.find(e => e.id === aberto), salvo);
+          if (em.aberto === aberto) em.original = enviado; // o que foi digitado durante o envio continua por salvar
+        }
+        this.showToast('Salvo. Já vale para os próximos e-mails.');
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        em.salvando = false;
+      }
+    },
+    async alternarEmail(item) {
+      if (item.ligado && !confirm('Parar de enviar "' + item.nome + '"?')) return;
+      item.salvando = true;
+      try {
+        await this.chamarEmails('cm_admin_email_salvar', { id: item.id, ligado: item.ligado ? '0' : '1' });
+        item.ligado = !item.ligado;
+        this.showToast(item.nome + (item.ligado ? ': ligado' : ': desligado'));
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        item.salvando = false;
+      }
+    },
+    async testarEmail() {
+      const em = this.emails;
+      if (em.testando) return;
+      em.testando = true;
+      try {
+        await this.chamarEmails('cm_admin_email_teste', { ...this.dadosEmail(), para: em.teste });
+        this.showToast('Teste enviado para ' + em.teste + (em.rascunho.arquivo ? '. A logo nova só entra depois de salvar.' : ''));
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        em.testando = false;
+      }
+    },
+    escolherLogo(evento) {
+      const arquivo = evento.target.files[0];
+      evento.target.value = '';
+      if (!arquivo) return;
+      if (!/^image\/(png|jpeg)$/.test(arquivo.type) || arquivo.size > 1048576) return this.showToast('Use uma imagem PNG ou JPG de até 1 MB.', 'error');
+      const leitor = new FileReader();
+      leitor.onload = () => { if (this.emails.aberto === 'aparencia') this.emails.rascunho = { ...this.emails.rascunho, logo: leitor.result, arquivo }; };
+      leitor.readAsDataURL(arquivo);
+    },
+    formatar(comando) {
+      let valor = null;
+      if (comando === 'createLink') {
+        if (!String(getSelection()) || !this.$refs.mensagem.contains(getSelection().anchorNode)) return this.showToast('Selecione antes o texto que vai virar link.', 'error');
+        valor = (prompt('Endereço do link:', 'https://') || '').trim();
+        if (!/^(https?:\/\/.|mailto:.|tel:.)/i.test(valor)) return;
+      }
+      this.$refs.mensagem.focus();
+      document.execCommand('defaultParagraphSeparator', false, 'p');
+      document.execCommand(comando, false, valor);
+    },
+    colarTexto(evento) {
+      document.execCommand('insertText', false, evento.clipboardData.getData('text/plain'));
     },
     async loadStats() {
       const data = await this.callApi('pa_admin_stats');
