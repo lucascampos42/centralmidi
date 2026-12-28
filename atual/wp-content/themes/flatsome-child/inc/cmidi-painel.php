@@ -189,14 +189,8 @@ function pa_admin_get_taxonomy_terms() {
     wp_send_json_success($result);
 }
 
-add_action('wp_ajax_pa_admin_list_products', 'pa_admin_list_products');
-function pa_admin_list_products() {
-    check_ajax_referer('pa_admin_nonce', '_wpnonce');
-    if (!current_user_can('manage_options')) wp_send_json_error('Acesso negado');
-
-    $page   = isset($_POST['page'])   ? max(1, (int)$_POST['page']) : 1;
-    $limit  = isset($_POST['limit'])  ? min(100, (int)$_POST['limit']) : 10;
-    $offset = ($page - 1) * $limit;
+/** Os filtros da aba Produtos em SQL: a lista e a troca de preço em lote usam os mesmos. */
+function cmidi_filtro_da_lista() {
     $search = isset($_POST['search']) ? trim($_POST['search']) : '';
 
     $search_id = isset($_POST['search_id']) ? (int)$_POST['search_id'] : 0;
@@ -254,6 +248,20 @@ function pa_admin_list_products() {
         // O filtro de demo mora no plugin: a chave de postmeta não aparece no child.
         CentralMidi_DB::apply_demo_filter($filtro_demo, $filtro_demo_search, $join, $where);
     }
+
+    return array($join, $where);
+}
+
+add_action('wp_ajax_pa_admin_list_products', 'pa_admin_list_products');
+function pa_admin_list_products() {
+    check_ajax_referer('pa_admin_nonce', '_wpnonce');
+    if (!current_user_can('manage_options')) wp_send_json_error('Acesso negado');
+
+    $page   = isset($_POST['page'])   ? max(1, (int)$_POST['page']) : 1;
+    $limit  = isset($_POST['limit'])  ? min(100, (int)$_POST['limit']) : 10;
+    $offset = ($page - 1) * $limit;
+    global $wpdb;
+    list($join, $where) = cmidi_filtro_da_lista();
 
     $total    = (int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} p $join WHERE $where");
     $products = $wpdb->get_results($wpdb->prepare(
@@ -369,6 +377,7 @@ function pa_admin_save_product() {
     $product_id = isset($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
     if (!$product_id) wp_send_json_error('ID inválido');
 
+    global $wpdb;
     $field = isset($_POST['field']) ? sanitize_key($_POST['field']) : '';
     $value = isset($_POST['value']) ? $_POST['value'] : '';
 
@@ -406,6 +415,8 @@ function pa_admin_save_product() {
             $price = is_numeric($price) ? number_format((float)$price, 2, '.', '') : '';
             update_post_meta($product_id, '_regular_price', $price);
             update_post_meta($product_id, '_price', $price);
+            // A loja ordena e filtra por esta cópia do preço.
+            $wpdb->update($wpdb->wc_product_meta_lookup, array('min_price' => $price === '' ? null : $price, 'max_price' => $price === '' ? null : $price), array('product_id' => $product_id));
             if (function_exists('wc_delete_product_transients')) {
                 wc_delete_product_transients($product_id);
             }
@@ -1383,4 +1394,132 @@ function cm_admin_pedidos_ajax() {
         );
     }
     wp_send_json_success(array('itens' => $itens, 'total' => (int) $busca->total, 'paginas' => max(1, (int) $busca->max_num_pages)));
+}
+
+/**
+ * PREÇO EM LOTE: troca o preço das músicas que estão na lista da aba Produtos.
+ * Cada troca guarda os preços antigos em `cmidi_preco_lote_<hora>` (as 5 últimas), para desfazer.
+ */
+function cmidi_gravar_precos(array $ids, $preco) {
+    global $wpdb;
+    foreach (array_chunk(array_map('intval', $ids), 2000) as $grupo) {
+        $em = implode(',', $grupo);
+        $ok = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->postmeta} SET meta_value=%s WHERE meta_key IN ('_price','_regular_price') AND post_id IN ($em)", $preco));
+        // A loja ordena e filtra por esta cópia do preço.
+        $copia = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->wc_product_meta_lookup} SET min_price=%s, max_price=%s WHERE product_id IN ($em)", $preco, $preco));
+        if ($ok === false || $copia === false) {
+            throw new RuntimeException($wpdb->last_error);
+        }
+        wp_cache_delete_multiple($grupo, 'post_meta');
+    }
+}
+
+function cmidi_preco_lotes() {
+    global $wpdb;
+    return $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'cmidi\_preco\_lote\_%' ORDER BY option_name DESC");
+}
+
+/** Preço atual das músicas da lista: id => preço. Sem preço fica de fora. */
+function cmidi_precos_da_lista() {
+    global $wpdb;
+    list($join, $where) = cmidi_filtro_da_lista();
+    $linhas = $wpdb->get_results("SELECT DISTINCT p.ID, (SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=p.ID AND meta_key='_regular_price' ORDER BY meta_id ASC LIMIT 1) AS preco FROM {$wpdb->posts} p $join WHERE $where");
+    return array_filter(wp_list_pluck($linhas, 'preco', 'ID'), function ($preco) { return (float) $preco > 0; });
+}
+
+add_action('wp_ajax_cm_admin_precos', 'cm_admin_precos_ajax');
+function cm_admin_precos_ajax() {
+    cmidi_painel_verificar();
+    global $wpdb;
+    set_time_limit(300);
+    $fazer = sanitize_key($_POST['fazer'] ?? '');
+
+    if ($fazer === 'contar') {
+        $conta = array();
+        foreach (cmidi_precos_da_lista() as $preco) {
+            $valor = number_format((float) $preco, 2, '.', '');
+            $conta[$valor] = ($conta[$valor] ?? 0) + 1;
+        }
+        ksort($conta, SORT_NUMERIC);
+        $itens = array();
+        foreach ($conta as $valor => $total) {
+            $itens[] = array('valor' => (string) $valor, 'total' => $total);
+        }
+        $nome = cmidi_preco_lotes()[0] ?? '';
+        $lote = $nome ? get_option($nome) : null;
+        wp_send_json_success(array(
+            'itens'  => $itens,
+            'ultimo' => $lote ? array('lote' => $nome, 'novo' => $lote['novo'], 'total' => $lote['total'], 'quando' => wp_date('d/m/Y H:i', $lote['quando'])) : null,
+        ));
+    }
+
+    // Duas trocas ao mesmo tempo guardariam preços antigos errados.
+    if (!$wpdb->get_var("SELECT GET_LOCK('cmidi_preco_lote', 5)")) {
+        wp_send_json_error('Outra troca de preço está em andamento. Tente de novo em instantes.');
+    }
+
+    $gravar = array();
+    $apagar = array();
+    $novo_lote = null;
+    if ($fazer === 'trocar') {
+        $novo = $_POST['para'] ?? '';
+        $de   = $_POST['de'] ?? '';
+        if (!is_numeric($novo) || $novo < 1 || $novo > 1000 || ($de !== '' && !is_numeric($de))) {
+            wp_send_json_error('Digite um preço entre R$1.00 e R$1000.00.');
+        }
+        $novo  = number_format((float) $novo, 2, '.', '');
+        $antes = array();
+        $total = 0;
+        foreach (cmidi_precos_da_lista() as $id => $preco) {
+            $valor = number_format((float) $preco, 2, '.', '');
+            if ($valor !== $novo && ($de === '' || $valor === number_format((float) $de, 2, '.', ''))) {
+                $antes['p' . $preco][] = (int) $id;
+                $total++;
+            }
+        }
+        if (!$total || $total !== (int) ($_POST['esperado'] ?? 0)) {
+            wp_send_json_error('A lista mudou desde a contagem. Nada foi alterado: confira o número e tente de novo.');
+        }
+        $gravar[$novo] = array_merge(...array_values($antes));
+        $novo_lote     = array('novo' => $novo, 'quando' => time(), 'total' => $total, 'antes' => $antes);
+        $apagar        = array_slice(cmidi_preco_lotes(), 4);
+    } elseif ($fazer === 'desfazer') {
+        $nome = cmidi_preco_lotes()[0] ?? '';
+        if (!$nome || $nome !== ($_POST['lote'] ?? '')) {
+            wp_send_json_error('Essa troca já foi desfeita ou há outra mais nova. Recarregue a página.');
+        }
+        $lote = get_option($nome);
+        foreach ($lote['antes'] as $preco => $ids) {
+            foreach (array_chunk($ids, 2000) as $grupo) {
+                // Quem mudou de preço depois da troca fica como está.
+                $iguais = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key='_regular_price' AND meta_value=%s AND post_id IN (" . implode(',', array_map('intval', $grupo)) . ')', $lote['novo']));
+                $antigo = substr($preco, 1);
+                $gravar[$antigo] = array_merge($gravar[$antigo] ?? array(), $iguais);
+            }
+        }
+        $apagar = array($nome);
+    } else {
+        wp_send_json_error('Pedido inválido.');
+    }
+
+    // Ou muda tudo, ou não muda nada.
+    $wpdb->query('START TRANSACTION');
+    try {
+        if ($novo_lote && !add_option('cmidi_preco_lote_' . sprintf('%.4F', microtime(true)), $novo_lote, '', false)) {
+            throw new RuntimeException('Não guardou os preços antigos.');
+        }
+        foreach ($gravar as $preco => $ids) {
+            cmidi_gravar_precos($ids, (string) $preco);
+        }
+        array_map('delete_option', $apagar);
+        if ($wpdb->query('COMMIT') === false) {
+            throw new RuntimeException($wpdb->last_error);
+        }
+    } catch (Throwable $erro) {
+        $wpdb->query('ROLLBACK');
+        error_log('Preço em lote: ' . $erro->getMessage());
+        wp_send_json_error('Não deu certo e nenhum preço foi alterado. Tente de novo.');
+    }
+    WC_Cache_Helper::get_transient_version('product', true);
+    wp_send_json_success(array('total' => count(array_merge(...array_values($gravar)))));
 }

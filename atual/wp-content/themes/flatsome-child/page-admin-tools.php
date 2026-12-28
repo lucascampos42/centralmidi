@@ -99,6 +99,9 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <option value="draft">Fora da loja</option>
           </select>
           <button v-if="temFiltro" type="button" @click="clearFilters" class="button quieto">Limpar filtros</button>
+          <button type="button" class="button so-largo" :aria-expanded="String(precos.aberto)" @click="abrirPrecos">
+            <i class="ri-price-tag-3-line" aria-hidden="true"></i> Preço em lote
+          </button>
           <button type="button" @click="checkDuplicates" class="button" :disabled="isCheckingDupes">
             <i class="ri-file-copy-line" aria-hidden="true"></i> {{ isCheckingDupes ? 'Verificando...' : 'Duplicidades' }}
           </button>
@@ -106,6 +109,21 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <i class="ri-download-line" aria-hidden="true"></i> {{ isExporting ? 'Exportando...' : 'Exportar CSV' }}
           </button>
         </div>
+
+        <form v-if="precos.aberto" class="lote-preco so-largo" @submit.prevent="trocarPrecos">
+          <label>Músicas que custam
+            <select v-model="precos.de">
+              <option value="">Qualquer preço ({{ num(precos.itens.reduce((n, i) => n + i.total, 0)) }})</option>
+              <option v-for="i in precos.itens" :key="i.valor" :value="i.valor">R${{ i.valor }} ({{ num(i.total) }})</option>
+            </select>
+          </label>
+          <label>Novo preço (R$)<input type="number" v-model="precos.para" min="1" max="1000" step="0.01" placeholder="0.00" required></label>
+          <button type="submit" class="button primary" :disabled="!precoAlvo || precos.ocupado || isLoading">{{ precos.ocupado ? 'Trocando...' : precoAlvo ? 'Trocar ' + num(precoAlvo) + (precoAlvo === 1 ? ' música' : ' músicas') : 'Trocar' }}</button>
+          <button type="button" class="button quieto" @click="precos.aberto = false">Fechar</button>
+          <p>Vale para todas as músicas da lista abaixo, em todas as páginas. Escolha quais com os filtros acima.</p>
+          <p v-if="precos.ultimo">Última troca: {{ num(precos.ultimo.total) }} {{ precos.ultimo.total === 1 ? 'música' : 'músicas' }} para R${{ precos.ultimo.novo }}, em {{ precos.ultimo.quando }}.
+            <button type="button" class="button button-sm" :disabled="precos.ocupado" @click="desfazerPrecos">Desfazer</button></p>
+        </form>
 
         <?php ob_start(); // A mesma tabela serve à guia Lançamentos. ?>
         <div class="tabela">

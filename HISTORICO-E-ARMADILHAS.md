@@ -888,3 +888,8 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Código no nome (2026-12-25):** `cmidi_clean_song_title()` tira o código do nome e `cmidi_codigo_html()`
   o devolve ao lado (#RLM, [CM], [PRO]) nos cartões, na música, na busca e no carrinho. Ele vem do título;
   a etiqueta colorida vem da tabela, e em 46 músicas as duas não batem.
+- **Preço em lote no painel (2026-12-28):** aba Produtos, só no computador; usa os filtros da lista
+  (`cmidi_filtro_da_lista()`). Os preços antigos das 5 últimas trocas ficam em `cmidi_preco_lote_<hora>`
+  (banco), para desfazer. Preço mora em três lugares: `_price`, `_regular_price` e a cópia
+  `wp_wc_product_meta_lookup`, usada para ordenar e filtrar. Gravar só o postmeta deixa a cópia errada:
+  havia 979 músicas assim, acertadas nesta data.

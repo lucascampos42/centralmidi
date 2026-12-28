@@ -68,6 +68,7 @@ new Vue({
     activeTab: 'produtos',
     emails: { itens: [], aberto: '', aparencia: {}, rascunho: {}, original: '', assunto: '', html: '', erro: '', erroPrevia: '', teste: '', montando: false, salvando: false, testando: false },
     pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', carregando: false, erro: '' },
+    precos: { aberto: false, itens: [], de: '', para: '', ultimo: null, ocupado: false },
     demoAudit: null,
     isAuditingDemos: false,
     isSwappingPairs: false,
@@ -120,6 +121,12 @@ new Vue({
     itensDoMes() {
       const { filtro, itens } = this.lanc;
       return /^(pendentes|prontas)$/.test(filtro) ? itens.filter(o => o.pronta === (filtro === 'prontas')) : itens;
+    },
+    // Quantas músicas a troca de preço vai mudar; quem já tem o preço novo não conta.
+    precoAlvo() {
+      const { itens, de, para } = this.precos;
+      if (!(Number(para) >= 1)) return 0;
+      return itens.reduce((n, i) => n + ((!de || i.valor === de) && i.valor !== Number(para).toFixed(2) ? i.total : 0), 0);
     },
     telaLoja() {
       return this.activeTab === 'lancamentos' && this.lanc.filtro === 'loja';
@@ -292,7 +299,7 @@ new Vue({
       else this.aplicarRota();
     });
     this.init();
-    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando || this.emailMudou) e.preventDefault(); });
+    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando || this.emailMudou || this.precos.ocupado) e.preventDefault(); });
     // Mostra o que foi feito em outro computador.
     setInterval(() => {
       const l = this.lanc;
@@ -550,6 +557,7 @@ new Vue({
         this.totalProducts = d.total;
       }
       this.isLoading = false;
+      if (!daLoja && this.precos.aberto) this.contarPrecos();
     },
     async saveProduct(p, field) {
       p.isSaving = true;
@@ -686,6 +694,46 @@ new Vue({
       this.filtroArtista.artista_busca = artista ? artista.name : '';
       this.filtroArtista.artista_opcoes = [];
       this.filters.filtro_artista = artista ? artista.id : '';
+    },
+    abrirPrecos() {
+      this.precos.aberto = !this.precos.aberto;
+      if (this.precos.aberto) this.contarPrecos();
+    },
+    async contarPrecos() {
+      const vez = this.vezPrecos = (this.vezPrecos || 0) + 1;
+      this.precos.itens = [];
+      try {
+        const d = await this.chamarEmails('cm_admin_precos', { ...this.filters, fazer: 'contar' });
+        if (vez !== this.vezPrecos) return; // a lista já mudou
+        Object.assign(this.precos, d);
+        if (!d.itens.some(i => i.valor === this.precos.de)) this.precos.de = '';
+      } catch (e) {
+        if (vez === this.vezPrecos) this.showToast(e.message, 'error');
+      }
+    },
+    trocarPrecos() {
+      const { de, para } = this.precos;
+      const quais = this.temFiltro ? 'da lista filtrada' : 'DA LOJA INTEIRA (nenhum filtro escolhido)';
+      if (!confirm('Trocar o preço de ' + this.num(this.precoAlvo) + (this.precoAlvo === 1 ? ' música ' : ' músicas ') + quais + (de ? ', de R$' + de : ', de qualquer preço,') + ' para R$' + Number(para).toFixed(2) + '?')) return;
+      this.gravarPrecos({ ...this.filters, fazer: 'trocar', de, para, esperado: this.precoAlvo }, 'com o preço novo');
+    },
+    desfazerPrecos() {
+      const u = this.precos.ultimo;
+      if (!confirm('Devolver o preço antigo das ' + this.num(u.total) + ' músicas trocadas em ' + u.quando + '?')) return;
+      this.gravarPrecos({ fazer: 'desfazer', lote: u.lote }, 'com o preço antigo de volta');
+    },
+    async gravarPrecos(dados, feito) {
+      this.precos.ocupado = true;
+      try {
+        const { total } = await this.chamarEmails('cm_admin_precos', dados);
+        this.precos.para = '';
+        this.showToast(this.num(total) + (total === 1 ? ' música ' : ' músicas ') + feito);
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        this.precos.ocupado = false;
+        this.loadProducts(this.currentPage);
+      }
     },
     clearFilters() {
       this.filtrarPorArtista(null);
