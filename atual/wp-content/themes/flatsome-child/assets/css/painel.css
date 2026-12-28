@@ -70,6 +70,10 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 .admin-tools-page .busca input { padding-left: 38px; }
 .admin-tools-page .filtros .ativo { border-color: var(--cm-accent-primary); background-color: var(--cm-accent-primary-subtle); }
 
+/* Título de coluna que ordena */
+.admin-tools-page .ordenar { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; }
+.admin-tools-page .ordenar:hover { color: var(--cm-text-primary); }
+
 /* Preço em lote */
 .admin-tools-page .lote-preco { flex: none; margin: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding: 16px; border: 1px solid var(--cm-border-color); border-radius: 14px; }
 .admin-tools-page .lote-preco label { display: grid; margin: 0; gap: 6px; width: 220px; font-size: 13px; font-weight: 600; }

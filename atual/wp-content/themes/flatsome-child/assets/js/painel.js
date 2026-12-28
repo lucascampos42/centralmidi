@@ -102,6 +102,7 @@ new Vue({
       search: '',
       search_id: ''
     },
+    ordem: '',
     limit: 20,
     currentPage: 1,
     totalPages: 1,
@@ -169,6 +170,7 @@ new Vue({
       if (this.listaProdutos) {
         if (this.currentPage > 1) r.set('pagina', this.currentPage);
         if (Number(this.limit) !== 20) r.set('limite', this.limit);
+        if (this.ordem) r.set('ordem', this.ordem);
       }
       return r.toString();
     },
@@ -329,6 +331,7 @@ new Vue({
       const outraTela = this.activeTab !== tela;
       this.paginaRota = Math.max(1, parseInt(r.get('pagina'), 10) || 1);
       this.limit = [10, 50, 100].includes(Number(r.get('limite'))) ? Number(r.get('limite')) : 20;
+      this.ordem = ['menor', 'maior'].includes(r.get('ordem')) ? r.get('ordem') : '';
       this.activeTab = tela;
       if (tela === 'lancamentos') {
         const mes = /^\d{6}$/.test(r.get('mes')) ? r.get('mes') : '';
@@ -536,6 +539,7 @@ new Vue({
       const params = {
         page: this.currentPage,
         limit: this.limit,
+        ordem: this.ordem,
         ...(daLoja ? { filtro_mes: this.mesAberto.termo, filtro_demo: 'all' } : this.filters)
       };
       const data = await this.callApi('pa_admin_list_products', params);
@@ -694,6 +698,10 @@ new Vue({
       this.filtroArtista.artista_busca = artista ? artista.name : '';
       this.filtroArtista.artista_opcoes = [];
       this.filters.filtro_artista = artista ? artista.id : '';
+    },
+    ordenar(ordem) {
+      this.ordem = ordem;
+      this.loadProducts(1);
     },
     abrirPrecos() {
       this.precos.aberto = !this.precos.aberto;

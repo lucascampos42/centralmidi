@@ -98,6 +98,11 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <option value="publish">Publicadas</option>
             <option value="draft">Fora da loja</option>
           </select>
+          <select :value="ordem" style="flex-basis: 146px;" :class="{ ativo: ordem }" aria-label="Ordenar" @change="ordenar($event.target.value)">
+            <option value="">Mais novas</option>
+            <option value="menor">Menor preço</option>
+            <option value="maior">Maior preço</option>
+          </select>
           <button v-if="temFiltro" type="button" @click="clearFilters" class="button quieto">Limpar filtros</button>
           <button type="button" class="button so-largo" :aria-expanded="String(precos.aberto)" @click="abrirPrecos">
             <i class="ri-price-tag-3-line" aria-hidden="true"></i> Preço em lote
@@ -138,7 +143,9 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
                 <th>Classificação</th>
                 <th style="width: 12%;">Gênero</th>
                 <th style="min-width: 104px;">Mês</th>
-                <th class="num" style="width: 90px;">Preço (R$)</th>
+                <th class="num" style="width: 104px;" :aria-sort="{ menor: 'ascending', maior: 'descending' }[ordem] || 'none'">
+                  <button type="button" class="ordenar" title="Ordenar por preço" @click="ordenar(ordem === 'menor' ? 'maior' : ordem ? '' : 'menor')">Preço (R$) <i :class="{ menor: 'ri-arrow-up-line', maior: 'ri-arrow-down-line' }[ordem] || 'ri-arrow-up-down-line'" aria-hidden="true"></i></button>
+                </th>
                 <th style="width: 18%;">Arquivo da demo</th>
                 <th>ID</th>
                 <th></th>

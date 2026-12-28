@@ -264,13 +264,14 @@ function pa_admin_list_products() {
     list($join, $where) = cmidi_filtro_da_lista();
 
     $total    = (int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} p $join WHERE $where");
+    $ordem    = array('menor' => 'regular_price+0 ASC, ', 'maior' => 'regular_price+0 DESC, ')[$_POST['ordem'] ?? ''] ?? '';
     $products = $wpdb->get_results($wpdb->prepare(
         "SELECT p.ID, p.post_title, p.post_status,
             (SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=p.ID AND meta_key='_regular_price' ORDER BY meta_id ASC LIMIT 1) as regular_price,
             (SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=p.ID AND meta_key='_thumbnail_id' ORDER BY meta_id ASC LIMIT 1) as thumb_id
          FROM {$wpdb->posts} p
          $join
-         WHERE $where ORDER BY p.ID DESC LIMIT %d OFFSET %d",
+         WHERE $where ORDER BY {$ordem}p.ID DESC LIMIT %d OFFSET %d",
         $limit, $offset
     ));
 
