@@ -67,7 +67,7 @@ new Vue({
   data: {
     activeTab: 'produtos',
     emails: { itens: [], aberto: '', aparencia: {}, rascunho: {}, original: '', assunto: '', html: '', erro: '', erroPrevia: '', teste: '', montando: false, salvando: false, testando: false },
-    pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', carregando: false, erro: '' },
+    pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', busca: '', carregando: false, erro: '' },
     precos: { aberto: false, itens: [], de: '', para: '', ultimo: null, ocupado: false },
     demoAudit: null,
     isAuditingDemos: false,
@@ -110,7 +110,7 @@ new Vue({
     isLoading: false,
     isExporting: false,
     isCheckingDupes: false,
-    lanc: { meses: [], pasta: '', itens: [], falhas: [], carregando: false, enviando: false, arrastando: false, feitos: 0, total: 0, filtro: '', publicando: false, marcando: false, aviso: '' }
+    lanc: { meses: [], pasta: '', itens: [], falhas: [], carregando: false, enviando: false, arrastando: false, feitos: 0, total: 0, filtro: '', busca: '', publicando: false, marcando: false, aviso: '' }
   },
   computed: {
     mesAberto() {
@@ -125,7 +125,10 @@ new Vue({
     },
     itensDoMes() {
       const { filtro, itens } = this.lanc;
-      return /^(pendentes|prontas)$/.test(filtro) ? itens.filter(o => o.pronta === (filtro === 'prontas')) : itens;
+      const limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const busca = limpo(this.lanc.busca.trim());
+      return itens.filter(o => (!/^(pendentes|prontas)$/.test(filtro) || o.pronta === (filtro === 'prontas'))
+        && (!busca || limpo([o.filename, o.artist_busca, o.deduced_title].join(' ')).includes(busca)));
     },
     // Quantas músicas a troca de preço vai mudar; quem já tem o preço novo não conta.
     precoAlvo() {
@@ -298,6 +301,7 @@ new Vue({
   created() {
     this.debouncedLoad = this.debounce(() => this.loadProducts(1), 300);
     this.debouncedFotos = this.debounce(() => this.buscarFotosArtistas(), 300);
+    this.debouncedPedidos = this.debounce(() => this.carregarPedidos(1), 400);
     this.debouncedPrevia = this.debounce(() => this.montarPrevia(), 400);
     this.aplicarRota();
     addEventListener('popstate', () => {
@@ -335,7 +339,7 @@ new Vue({
       const outraTela = this.activeTab !== tela;
       this.paginaRota = Math.max(1, parseInt(r.get('pagina'), 10) || 1);
       this.limit = [10, 50, 100].includes(Number(r.get('limite'))) ? Number(r.get('limite')) : 20;
-      this.ordem = ['menor', 'maior'].includes(r.get('ordem')) ? r.get('ordem') : '';
+      this.ordem = ['nome', 'menor', 'maior'].includes(r.get('ordem')) ? r.get('ordem') : '';
       this.activeTab = tela;
       if (tela === 'lancamentos') {
         const mes = /^\d{6}$/.test(r.get('mes')) ? r.get('mes') : '';
@@ -382,7 +386,7 @@ new Vue({
       ped.pagina = pagina;
       if (!silencioso) ped.carregando = true;
       try {
-        const res = await this.callApi('cm_admin_pedidos', { pagina, filtro: ped.filtro });
+        const res = await this.callApi('cm_admin_pedidos', { pagina, filtro: ped.filtro, busca: ped.busca });
         if (pedido !== this.pedidoPedidos) return; // já pediu outra lista
         if (!res || !res.success) throw new Error((res && res.data) || 'Não foi possível carregar os pedidos.');
         Object.assign(ped, res.data, { erro: '' });
@@ -1058,7 +1062,7 @@ new Vue({
       const fila = arquivos.filter(a => /\.mp3$/i.test(a.name));
       const total = fila.length;
       if (!total) return;
-      Object.assign(lanc, { enviando: true, feitos: 0, total, filtro: 'todas' });
+      Object.assign(lanc, { enviando: true, feitos: 0, total, filtro: 'todas', busca: '' });
       let enviados = 0;
       let jaEstavam = 0;
       const enviar = async () => {

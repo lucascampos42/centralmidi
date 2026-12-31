@@ -264,7 +264,7 @@ function pa_admin_list_products() {
     list($join, $where) = cmidi_filtro_da_lista();
 
     $total    = (int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} p $join WHERE $where");
-    $ordem    = array('menor' => 'regular_price+0 ASC, ', 'maior' => 'regular_price+0 DESC, ')[$_POST['ordem'] ?? ''] ?? '';
+    $ordem    = array('nome' => 'p.post_title ASC, ', 'menor' => 'regular_price+0 ASC, ', 'maior' => 'regular_price+0 DESC, ')[$_POST['ordem'] ?? ''] ?? '';
     $products = $wpdb->get_results($wpdb->prepare(
         "SELECT p.ID, p.post_title, p.post_status,
             (SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id=p.ID AND meta_key='_regular_price' ORDER BY meta_id ASC LIMIT 1) as regular_price,
@@ -1149,6 +1149,7 @@ function cm_admin_lancamentos_ajax() {
     // O mesmo nome de arquivo já lançado em outra pasta: provável repetida.
     $repetidas = array();
     $arquivos  = $soltas[$pedida] ?? array();
+    usort($arquivos, function ($a, $b) { return strcasecmp(strtr($a, '_', ' '), strtr($b, '_', ' ')); });
     if ($arquivos) {
         $nomes = array();
         foreach ($usos as $path => $id) {
@@ -1358,7 +1359,10 @@ function cm_admin_pedidos_ajax() {
         'cancelados' => array('cancelled', 'failed', 'refunded'),
     );
     $filtro = isset($_POST['filtro']) ? sanitize_key($_POST['filtro']) : '';
-    $busca  = wc_get_orders(array(
+    // Procura por número, nome, e-mail ou música, como a busca de pedidos do WooCommerce.
+    $termo  = isset($_POST['busca']) && is_string($_POST['busca']) ? ltrim(sanitize_text_field(wp_unslash($_POST['busca'])), '# ') : '';
+    $achados = $termo === '' ? array() : array('post__in' => wc_order_search($termo) ?: array(0));
+    $busca  = wc_get_orders($achados + array(
         'type'     => 'shop_order',
         'status'   => $grupos[$filtro] ?? array_merge(...array_values($grupos)),
         'limit'    => 20,

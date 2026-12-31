@@ -100,6 +100,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           </select>
           <select :value="ordem" style="flex-basis: 146px;" :class="{ ativo: ordem }" aria-label="Ordenar" @change="ordenar($event.target.value)">
             <option value="">Mais novas</option>
+            <option value="nome">Nome (A–Z)</option>
             <option value="menor">Menor preço</option>
             <option value="maior">Maior preço</option>
           </select>
@@ -506,7 +507,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
            @dragover.prevent="lanc.arrastando = true" @dragleave="$event.currentTarget.contains($event.relatedTarget) || (lanc.arrastando = false)" @drop.prevent="soltarLancamentos">
         <div class="secoes" role="group" aria-label="Mês de lançamento">
           <button v-for="m in lanc.meses" :key="m.pasta" type="button" :class="{ 'is-active': m.pasta === lanc.pasta }" :aria-pressed="String(m.pasta === lanc.pasta)"
-                  :disabled="lanc.enviando || lanc.publicando" @click="abrirMes(m.pasta)">
+                  :disabled="lanc.enviando || lanc.publicando" @click="lanc.busca = ''; abrirMes(m.pasta)">
             <i v-if="m.nova" class="ri-add-line" aria-hidden="true"></i>{{ m.nome }} <strong v-if="m.pendentes">{{ m.pendentes }}</strong>
           </button>
         </div>
@@ -532,6 +533,8 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
                     :class="{ 'is-active': lanc.filtro === f[0] }" :aria-pressed="String(lanc.filtro === f[0])" @click="lanc.filtro = f[0]">{{ f[1] }} <strong>{{ f[2] }}</strong></button>
           </div>
           <p v-if="lanc.filtro !== 'loja'">Os ajustes salvam sozinhos. Quando terminar, marque como pronta e depois clique em Publicar.</p>
+          <div v-if="lanc.itens.length && !telaLoja" class="busca" style="flex: 1 1 240px; max-width: 360px;"><i class="ri-search-line" aria-hidden="true"></i>
+          <input type="search" v-model="lanc.busca" placeholder="Buscar neste mês" aria-label="Buscar música ou artista neste mês"></div>
           <div v-if="lanc.itens.length" class="acoes">
             <button v-if="ajustadas.length || lanc.marcando" type="button" class="button" :disabled="lanc.marcando || lanc.publicando || lanc.enviando" @click="marcarAjustadas">
               {{ lanc.marcando ? 'Marcando ' + lanc.feitos + ' de ' + lanc.total : 'Marcar ' + ajustadas.length + ' ajustada(s) como pronta(s)' }}</button>
@@ -591,7 +594,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             </tbody>
           </table>
         </div>
-        <div v-else class="vazio"><span v-if="lanc.carregando" class="save-spinner"></span><template v-else><i class="ri-check-double-line" aria-hidden="true"></i>{{ lanc.itens.length ? 'Nenhuma música nesta situação.' : 'Nada pendente neste mês.' }}</template></div>
+        <div v-else class="vazio"><span v-if="lanc.carregando" class="save-spinner"></span><template v-else><i class="ri-check-double-line" aria-hidden="true"></i>{{ lanc.busca ? 'Nenhuma música encontrada.' : lanc.itens.length ? 'Nenhuma música nesta situação.' : 'Nada pendente neste mês.' }}</template></div>
       </div>
 
       <!-- PEDIDOS -->
@@ -601,7 +604,8 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <button v-for="f in [['', 'Todos'], ['aguardando', 'Aguardando pagamento'], ['pagos', 'Pagos'], ['cancelados', 'Cancelados']]" :key="f[0]" type="button"
                     :class="{ 'is-active': pedidos.filtro === f[0] }" :aria-pressed="String(pedidos.filtro === f[0])" @click="filtrarPedidos(f[0])">{{ f[1] }}</button>
           </div>
-          <p>Do mais novo para o mais antigo. A lista se atualiza sozinha.</p>
+          <div class="busca" style="flex: 1 1 260px; max-width: 420px;"><i class="ri-search-line" aria-hidden="true"></i>
+          <input type="search" v-model="pedidos.busca" @input="debouncedPedidos" placeholder="Número, nome, e-mail ou música" aria-label="Buscar pedido"></div>
         </div>
         <p v-if="pedidos.erro" class="code-danger" role="alert">{{ pedidos.erro }}</p>
         <div class="tabela">
@@ -621,7 +625,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
               </tr>
             </tbody>
           </table>
-          <div v-else-if="!pedidos.carregando && !pedidos.erro" class="vazio"><i class="ri-shopping-bag-3-line" aria-hidden="true"></i>{{ pedidos.filtro === 'aguardando' ? 'Nenhum pedido aguardando pagamento.' : 'Nenhum pedido aqui.' }}</div>
+          <div v-else-if="!pedidos.carregando && !pedidos.erro" class="vazio"><i class="ri-shopping-bag-3-line" aria-hidden="true"></i>{{ pedidos.busca ? 'Nenhum pedido encontrado.' : pedidos.filtro === 'aguardando' ? 'Nenhum pedido aguardando pagamento.' : 'Nenhum pedido aqui.' }}</div>
         </div>
         <div v-if="pedidos.itens.length" class="prod-pagination">
           <span class="esq"><strong>{{ num(pedidos.total) }}</strong> {{ pedidos.total === 1 ? 'pedido' : 'pedidos' }}</span>

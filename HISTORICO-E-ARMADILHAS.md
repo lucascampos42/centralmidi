@@ -896,3 +896,6 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Marcar prontas em Lançamentos (2026-12-31):** "Publicar" só conta música marcada como pronta; ajustar não
   marca. O botão "Marcar ajustadas" marca as que alguém já mexeu (`por` preenchido) e que têm artista e música.
   Quem cadastra costuma digitar `#M` no nome: a publicação troca o código existente em vez de somar outro.
+- **Ordem e buscas no painel (2026-12-31):** Produtos por nome; Pedidos com `wc_order_search()` (número, nome,
+  e-mail ou música); Lançamentos em ordem alfabética, com busca só na tela: os botões de marcar e publicar
+  continuam valendo para o mês inteiro.
