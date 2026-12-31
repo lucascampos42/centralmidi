@@ -1330,7 +1330,11 @@ function cm_admin_publicar_lancamento_ajax() {
     // Padrão da loja: "Música#RLM V.2 [pro]".
     $titulo = $dados['deduced_title'];
     if (!empty($dados['rlm'])) {
-        $titulo = preg_replace('/(?=(?: v[ .-]*\d+)?(?: ?\[[^\]}]*[\]}])*$)/i', '#' . $dados['rlm'], $titulo, 1);
+        // Quem cadastra às vezes já digita o código no nome; sem isto sairia "#M#M".
+        $titulo = preg_replace('/\s*#(?:RLM|L|M)(?![a-z0-9])/i', '#' . $dados['rlm'], $titulo, 1, $ja_tem);
+        if (!$ja_tem) {
+            $titulo = preg_replace('/(?=(?: v[ .-]*\d+)?(?: ?\[[^\]}]*[\]}])*$)/i', '#' . $dados['rlm'], $titulo, 1);
+        }
     }
     $_POST = array_merge($_POST, wp_slash(array(
         'title'     => $titulo,

@@ -110,7 +110,7 @@ new Vue({
     isLoading: false,
     isExporting: false,
     isCheckingDupes: false,
-    lanc: { meses: [], pasta: '', itens: [], falhas: [], carregando: false, enviando: false, arrastando: false, feitos: 0, total: 0, filtro: '', publicando: false, aviso: '' }
+    lanc: { meses: [], pasta: '', itens: [], falhas: [], carregando: false, enviando: false, arrastando: false, feitos: 0, total: 0, filtro: '', publicando: false, marcando: false, aviso: '' }
   },
   computed: {
     mesAberto() {
@@ -118,6 +118,10 @@ new Vue({
     },
     prontas() {
       return this.lanc.itens.filter(o => o.pronta);
+    },
+    // Já mexidas por alguém e com artista e música: só falta marcar como prontas.
+    ajustadas() {
+      return this.lanc.itens.filter(o => !o.pronta && o.por && o.artist_id && o.deduced_title.trim());
     },
     itensDoMes() {
       const { filtro, itens } = this.lanc;
@@ -887,6 +891,9 @@ new Vue({
               o.price = '20.00';
               o.isCreating = false;
             });
+            // Só ao carregar: assim a linha não muda de lugar enquanto se edita o nome.
+            const { compare } = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+            audit.orphans.sort((a, b) => compare(a.deduced_artist || '', b.deduced_artist || '') || compare(a.deduced_title || '', b.deduced_title || ''));
           }
           (audit.pairs || []).forEach(p => {
             p.selected = false;
@@ -1010,6 +1017,25 @@ new Vue({
     async marcarPronta(o) {
       o.pronta = !o.pronta;
       if (!(await this.salvarLanc(o, 'pronta'))) o.pronta = !o.pronta;
+    },
+    async marcarAjustadas() {
+      const { lanc } = this;
+      const fila = this.ajustadas.slice();
+      const total = fila.length;
+      if (lanc.marcando || !total || !confirm(`Marcar como prontas as ${total} música(s) que já foram ajustadas em ${this.mesAberto.nome}?\n\nNada vai para a loja ainda.`)) return;
+      Object.assign(lanc, { marcando: true, feitos: 0, total });
+      let falhas = 0;
+      const marcar = async () => {
+        while (fila.length && falhas < 3) {
+          const o = fila.shift();
+          await this.marcarPronta(o);
+          if (o.pronta) lanc.feitos++;
+          else falhas++;
+        }
+      };
+      await Promise.all([marcar(), marcar(), marcar()]);
+      lanc.marcando = false;
+      this.showToast(`${lanc.feitos} de ${total} marcada(s) como pronta(s)`, falhas ? 'error' : 'success');
     },
     soltarLancamentos(event) {
       this.lanc.arrastando = false;

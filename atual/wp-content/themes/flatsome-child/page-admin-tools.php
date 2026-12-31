@@ -531,9 +531,11 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
             <button v-for="f in [['todas', 'A lançar', lanc.itens.length], ['pendentes', 'Pendentes', lanc.itens.length - prontas.length], ['prontas', 'Prontas', prontas.length], ['loja', 'Lançadas', mesAberto.lancadas]]" :key="f[0]" type="button"
                     :class="{ 'is-active': lanc.filtro === f[0] }" :aria-pressed="String(lanc.filtro === f[0])" @click="lanc.filtro = f[0]">{{ f[1] }} <strong>{{ f[2] }}</strong></button>
           </div>
-          <p v-if="lanc.filtro !== 'loja'">Cada ajuste salva sozinho e aparece nos outros computadores. Só vai para a loja ao publicar.</p>
+          <p v-if="lanc.filtro !== 'loja'">Os ajustes salvam sozinhos. Quando terminar, marque como pronta e depois clique em Publicar.</p>
           <div v-if="lanc.itens.length" class="acoes">
-            <button type="button" class="button primary" :disabled="!prontas.length || lanc.publicando || lanc.enviando" @click="publicarProntas">
+            <button v-if="ajustadas.length || lanc.marcando" type="button" class="button" :disabled="lanc.marcando || lanc.publicando || lanc.enviando" @click="marcarAjustadas">
+              {{ lanc.marcando ? 'Marcando ' + lanc.feitos + ' de ' + lanc.total : 'Marcar ' + ajustadas.length + ' ajustada(s) como pronta(s)' }}</button>
+            <button type="button" class="button primary" :disabled="!prontas.length || lanc.marcando || lanc.publicando || lanc.enviando" @click="publicarProntas">
               {{ lanc.publicando ? 'Publicando ' + lanc.feitos + ' de ' + lanc.total : 'Publicar ' + prontas.length + ' pronta(s) de ' + mesAberto.nome }}</button>
           </div>
         </div>
@@ -579,7 +581,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
                 <td><input type="number" step="0.50" min="0" v-model="o.price" aria-label="Preço" :disabled="o.isCreating" @change="salvarLanc(o, 'price')"></td>
                 <td>
                   <button type="button" class="situacao" :class="{ pronta: o.pronta }" :aria-pressed="String(o.pronta)" :disabled="o.isCreating || !o.artist_id || !o.deduced_title.trim()"
-                          :title="o.pronta ? 'Clique para voltar a pendente' : 'Clique quando terminar de conferir'" @click="marcarPronta(o)"><i :class="o.pronta ? 'ri-checkbox-circle-fill' : 'ri-time-line'" aria-hidden="true"></i> {{ o.pronta ? 'Pronta' : 'Pendente' }}</button>
+                          :title="o.pronta ? 'Clique para voltar a pendente' : o.artist_id ? 'Clique quando terminar de conferir' : 'Escolha o artista primeiro'" @click="marcarPronta(o)"><i :class="o.pronta ? 'ri-checkbox-circle-fill' : 'ri-time-line'" aria-hidden="true"></i> {{ o.pronta ? 'Pronta' : 'Marcar pronta' }}</button>
                   <small v-if="o.por" class="por">{{ o.por }}</small>
                 </td>
                 <td>

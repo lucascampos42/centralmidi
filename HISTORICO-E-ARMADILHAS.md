@@ -893,3 +893,6 @@ demo está em uso, comparar com `BINARY demo_audio`.
   (banco), para desfazer. Preço mora em três lugares: `_price`, `_regular_price` e a cópia
   `wp_wc_product_meta_lookup`, usada para ordenar e filtrar. Gravar só o postmeta deixa a cópia errada:
   havia 979 músicas assim, acertadas nesta data.
+- **Marcar prontas em Lançamentos (2026-12-31):** "Publicar" só conta música marcada como pronta; ajustar não
+  marca. O botão "Marcar ajustadas" marca as que alguém já mexeu (`por` preenchido) e que têm artista e música.
+  Quem cadastra costuma digitar `#M` no nome: a publicação troca o código existente em vez de somar outro.
