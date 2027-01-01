@@ -81,6 +81,13 @@ function cmidi_early_theme_detection() {
     <?php
 }
 
+// Música sem foto própria usa a do artista na busca, no carrinho e onde mais o WooCommerce pedir a imagem.
+add_filter('woocommerce_product_get_image_id', function ($imagem, $produto) {
+    if ($imagem || !class_exists('CentralMidi_DB')) return $imagem;
+    $midi = CentralMidi_DB::get_midi_by_product($produto->get_id());
+    return !empty($midi['artista_foto_id']) ? (int) $midi['artista_foto_id'] : $imagem;
+}, 10, 2);
+
 // Filtro para usar imagem placeholder local
 add_filter('woocommerce_placeholder_img_src', 'cmidi_local_placeholder');
 function cmidi_local_placeholder($src) {

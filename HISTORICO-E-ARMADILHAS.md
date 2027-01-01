@@ -946,3 +946,7 @@ demo está em uso, comparar com `BINARY demo_audio`.
   banco. A âncora `#contato` fica dentro do quadro de contato (página 14) e o desconto do menu fixo está no CSS
   (`.scroll-to a[name]`), não no JavaScript. O Site Kit ignora só a equipe (`contentCreators`): com a opção padrão,
   que ignora logados, nenhuma compra chegava ao Analytics. `inc/cmidi-analise.php` envia `view_item` e `begin_checkout`.
+
+- **Capas (2027-01-01):** a imagem "EXCLUSIVO" (anexo 1048115) saiu de 6.175 músicas; a lista está no servidor, em
+  `backup-centralmidi/capa-exclusivo-2027-01-01.json`. A capa é a foto da música, depois a do artista, depois o ícone.
+  `--cm-accent-secondary` era azul e agora aponta para o dourado.

@@ -40,8 +40,8 @@ Version: 1.0.1
     --cm-accent-primary: #e0c27a;
     --cm-accent-primary-hover: #f0dca4;
     --cm-accent-primary-subtle: rgba(224, 194, 122, 0.12);
-    --cm-accent-secondary: #38bdf8;
-    --cm-accent-secondary-subtle: rgba(56, 189, 248, 0.12);
+    --cm-accent-secondary: var(--cm-accent-primary);
+    --cm-accent-secondary-subtle: var(--cm-accent-primary-subtle);
     --cm-accent-warning: #f59e0b;
     --cm-accent-danger: #f87171;
 
@@ -81,8 +81,8 @@ body.theme-light {
     --cm-accent-primary: #7d5f16;
     --cm-accent-primary-hover: #644b0f;
     --cm-accent-primary-subtle: rgba(176, 138, 46, 0.14);
-    --cm-accent-secondary: #0284c7;
-    --cm-accent-secondary-subtle: rgba(2, 132, 199, 0.12);
+    --cm-accent-secondary: var(--cm-accent-primary);
+    --cm-accent-secondary-subtle: var(--cm-accent-primary-subtle);
     --cm-accent-warning: #d97706;
     --cm-accent-danger: #dc2626;
 
@@ -5353,7 +5353,7 @@ body.single-product #main {
 .cm-badge-genre {
     background: var(--cm-accent-secondary-subtle);
     color: var(--cm-accent-secondary);
-    border: 1px solid rgba(56, 189, 248, 0.25);
+    border: 1px solid var(--cm-accent-secondary-subtle);
     transition: opacity 0.2s ease;
 }
 
