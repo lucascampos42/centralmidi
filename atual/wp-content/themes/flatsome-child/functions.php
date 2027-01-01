@@ -97,6 +97,7 @@ function cmidi_local_placeholder($src) {
 // 1.1 Formulário de contato nativo e mensagens no painel
 require get_stylesheet_directory() . '/inc/cmidi-contato.php';
 require get_stylesheet_directory() . '/inc/cmidi-newsletter.php';
+require get_stylesheet_directory() . '/inc/cmidi-destaque.php';
 require get_stylesheet_directory() . '/inc/cmidi-seo.php';
 require get_stylesheet_directory() . '/inc/cmidi-emails.php';
 require get_stylesheet_directory() . '/inc/cmidi-painel.php';

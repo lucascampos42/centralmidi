@@ -3050,12 +3050,6 @@ html body .cm-musica .cm-musica-promo {
    AJUSTES DE CELULAR
    ========================================================================== */
 @media (max-width: 600px) {
-  /* Banner da home: texto mais largo cabe em menos altura e os lançamentos sobem */
-  body.home #main .slider .banner { padding-top: 390px !important; }
-  body.home #main .slider .text-box { width: 88% !important; }
-  body.home #main .slider .text-box-content { font-size: 88% !important; }
-  body.home #main .slider .text-box :is(p, h1, h2, h3, h4) { margin-bottom: .5em; }
-
   /* Se os dois botões não couberem lado a lado, cada um ocupa sua linha */
   html body .cm-section-header .cm-section-actions { display: flex !important; flex-flow: row wrap !important; }
   html body .cm-section-header .cm-section-actions > * { flex: 1 0 auto !important; min-width: max-content !important; max-width: 100% !important; }
@@ -3271,4 +3265,91 @@ html body .cm-news-form {
   & :is(input, button):focus-visible { outline: 3px solid var(--cm-accent-primary); outline-offset: 2px; }
   & .cm-form-response { flex: 1 0 100%; margin: 0; }
   @media (max-width: 549px) { & button { flex: 1 0 100%; } }
+}
+
+/* Carrossel da home: texto à esquerda, foto à direita sumindo no fundo, e o vinil da Central MIDI sorteada
+   ([cmidi_destaque], em inc/cmidi-destaque.php). Sempre escuro, como o topo. Os textos vêm do UX Builder. */
+html body.home #main .slider {
+  --ouro: #e0c27a;
+  --noite: #0b0f1c;
+  --lado: max(var(--cm-margem), calc((100vw - var(--cm-largura)) / 2));
+  background: var(--noite);
+  & .banner { background: radial-gradient(90% 120% at 82% 0%, rgb(224 194 122 / .2), transparent 60%), var(--noite); }
+  & .banner-bg { inset: 0 0 0 auto; left: auto; width: 64%; background: none; }
+  & .banner-bg .overlay { background: linear-gradient(90deg, var(--noite) 0%, rgb(11 15 28 / .72) 38%, rgb(11 15 28 / .18) 75%), linear-gradient(0deg, rgb(11 15 28 / .7), transparent 40%); }
+  /* Slide sem foto: barras de som no lugar da imagem */
+  & .banner-bg:not(:has(img)) .overlay { --barra: linear-gradient(90deg, #000 10px, transparent 0); background: linear-gradient(90deg, transparent, rgb(224 194 122 / .2)); -webkit-mask: var(--barra) 0px 100% / 126px 30% repeat-x, var(--barra) 18px 100% / 126px 52% repeat-x, var(--barra) 36px 100% / 126px 38% repeat-x, var(--barra) 54px 100% / 126px 68% repeat-x, var(--barra) 72px 100% / 126px 46% repeat-x, var(--barra) 90px 100% / 126px 74% repeat-x, var(--barra) 108px 100% / 126px 34% repeat-x; mask: var(--barra) 0px 100% / 126px 30% repeat-x, var(--barra) 18px 100% / 126px 52% repeat-x, var(--barra) 36px 100% / 126px 38% repeat-x, var(--barra) 54px 100% / 126px 68% repeat-x, var(--barra) 72px 100% / 126px 46% repeat-x, var(--barra) 90px 100% / 126px 74% repeat-x, var(--barra) 108px 100% / 126px 34% repeat-x; }
+  & .banner-layers { width: 100%; max-width: none; padding: 0; }
+  & .text-box { left: var(--lado) !important; right: auto !important; width: min(640px, 52%) !important; transform: translateY(-50%) !important; margin: 0 !important; }
+  & .text-box:has(.cm-destaque) { width: calc(100% - var(--lado) * 2) !important; }
+  & .text-box-content { font-size: 17px !important; }
+  & .text-inner { padding: 0 0 26px; text-align: left; }
+  & .text-inner :is(p, span) { font-size: inherit !important; text-align: left !important; }
+  & .text-inner p { margin: 0 0 .6em; color: #d5dae2; line-height: 1.45; }
+  & .text-inner p :is(strong, b) { color: #fff; }
+  & .text-inner h3 { margin: 0 0 .4em; color: #fff; font-size: clamp(28px, 3.3vw, 48px); font-weight: 800; letter-spacing: -.02em; line-height: 1.08; text-transform: none; text-wrap: balance; }
+  & .text-inner p a, & .text-inner p span:has(> strong > a, > a) { color: var(--ouro) !important; }
+  & .text-inner p a { text-decoration: underline; text-underline-offset: 3px; }
+  & .text-inner p a strong { color: inherit; }
+  & .text-inner > .button { min-height: 48px; margin: 12px 0 0; padding: 0 26px; border: 0; border-radius: 12px !important; background: var(--ouro) !important; box-shadow: none !important; color: #17130a !important; font-size: 16px; font-weight: 700; line-height: 48px; letter-spacing: 0; text-transform: none; }
+  & .text-inner > .button:hover { background: #f0dca4 !important; }
+  & :is(a, button):focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; }
+
+  & .flickity-page-dots { bottom: 22px; left: var(--lado); right: auto; width: auto; display: flex; gap: 8px; }
+  & .flickity-page-dots .dot { width: 18px; height: 6px; margin: 0; border: 0; border-radius: 3px; background: #fff; opacity: .35; transition: width .3s, background .3s, opacity .3s; }
+  & .flickity-page-dots .dot.is-selected { width: 40px; background: var(--ouro); opacity: 1; }
+  & .flickity-prev-next-button { top: auto; bottom: 14px; left: auto; right: var(--lado); width: 42px; height: 42px; margin: 0; opacity: 1; transform: none !important; }
+  & .flickity-prev-next-button.previous { right: calc(var(--lado) + 50px); }
+  & .flickity-prev-next-button svg { padding: 11px; border: 1px solid rgb(255 255 255 / .35); border-radius: 50%; background: rgb(11 15 28 / .6); color: #fff; fill: currentColor; }
+  & .flickity-prev-next-button:hover svg { border-color: var(--ouro); background: var(--ouro); color: #17130a; }
+
+  /* Vinil: é o botão de ouvir, e gira enquanto toca */
+  & .text-inner:has(.cm-destaque) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: clamp(28px, 5vw, 90px); align-content: center; }
+  & .text-inner:has(.cm-destaque) > * { grid-column: 1; justify-self: start; }
+  & .text-inner > .cm-destaque { grid-column: 2; grid-row: 1 / span 12; align-self: center; justify-self: stretch; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 2.4vw, 40px); align-items: center; }
+  & .cm-destaque-disco { position: relative; display: grid; place-items: center; width: clamp(180px, 21vw, 310px); aspect-ratio: 1; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: 0 24px 60px rgb(0 0 0 / .55); color: #17130a; }
+  & .cm-destaque-disco::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background:
+      conic-gradient(from 20deg, transparent 0 8%, rgb(255 255 255 / .2) 14%, transparent 20% 58%, rgb(255 255 255 / .16) 64%, transparent 70%),
+      repeating-radial-gradient(circle, #12131a 0 3px, #22242e 3px 4px); }
+  & .cm-destaque-rotulo { position: absolute; inset: 0; width: 38%; height: 38%; margin: auto; overflow: hidden; border-radius: 50%; background: radial-gradient(circle, #f0dca4, var(--ouro) 60%, #b08a2e); }
+  & .cm-destaque-rotulo img { width: 100%; height: 100%; object-fit: cover; }
+  & .cm-destaque-disco > i { position: absolute; inset: 0; display: grid; place-items: center; width: 24%; height: 24%; margin: auto; border-radius: 50%; background: var(--ouro); color: #17130a !important; font-size: clamp(24px, 2.6vw, 38px); line-height: 1; transition: transform .2s; }
+  & .cm-destaque-disco > i::before { position: absolute; inset: 0; display: grid; place-items: center; }
+  & .cm-destaque-disco:hover > i { transform: scale(1.1); }
+  & .cm-destaque .cm-icon-pause, & .cm-destaque.playing .cm-icon-play { display: none; }
+  & .cm-destaque.playing .cm-icon-pause { display: grid; }
+  & .cm-destaque.playing .cm-destaque-rotulo, & .cm-destaque.playing .cm-destaque-disco::before { animation: cm-disco 4s linear infinite; }
+  & .cm-destaque-dados { width: 100%; }
+  & .cm-destaque-artista { display: block; color: var(--ouro); font-size: 15px !important; font-weight: 600; line-height: 1.3; }
+  & .cm-destaque-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 4px 0 16px; color: #fff; font-size: clamp(20px, 1.9vw, 30px); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  & .cm-destaque-nome:hover { color: var(--ouro); }
+  & .cm-destaque-nome .cm-codigo { color: #aeb6c4; font-size: .62em !important; }
+  & .cm-destaque-compra { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+  & .cm-destaque .cm-musica-preco, & .cm-destaque .cm-musica-preco * { color: #fff; font-size: 22px !important; font-weight: 700; }
+  & .cm-destaque-comprar { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin: 0; padding: 0 22px; border: 1px solid var(--ouro); border-radius: 12px; background: transparent !important; color: var(--ouro) !important; font-size: 16px; font-weight: 700; line-height: 1; }
+  & .cm-destaque-comprar:hover { background: var(--ouro) !important; color: #17130a !important; }
+  & .cm-destaque-comprar::before, & .cm-destaque .added_to_cart { display: none; }
+
+  @media (max-width: 849px) {
+    & .banner { padding-top: 440px !important; }
+    & .banner-bg { width: 100%; }
+    & .banner-bg .overlay { background: linear-gradient(0deg, rgb(11 15 28 / .94), rgb(11 15 28 / .72)); }
+    & .text-box, & .text-box:has(.cm-destaque) { left: 24px !important; width: calc(100% - 48px) !important; }
+    & .text-box-content { font-size: 14px !important; }
+    & .text-inner { padding-bottom: 30px; }
+    & .text-inner h3 { font-size: 25px; }
+    & .text-inner > .button { min-height: 42px; margin-top: 4px; padding: 0 20px; font-size: 15px; line-height: 42px; }
+    & .text-inner p { margin-bottom: .45em; line-height: 1.35; }
+    & .text-inner:has(.cm-destaque) { display: flex; flex-direction: column; align-items: flex-start; }
+    & .text-inner > .cm-destaque { order: 1; width: 100%; margin: 6px 0 14px; grid-template-columns: 118px minmax(0, 1fr); gap: 16px; }
+    & .text-inner:has(.cm-destaque) > .button { order: 2; margin: 0; }
+    & .cm-destaque-disco { width: 118px; }
+    & .cm-destaque-nome { margin-bottom: 10px; font-size: 19px; -webkit-line-clamp: 2; }
+    & .cm-destaque-comprar { min-height: 44px; padding: 0 16px; font-size: 15px; }
+    & .flickity-page-dots { left: 24px; bottom: 18px; gap: 6px; }
+    & .flickity-page-dots .dot { width: 14px; }
+    & .flickity-page-dots .dot.is-selected { width: 30px; }
+    & .flickity-prev-next-button { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { & .cm-destaque.playing :is(.cm-destaque-rotulo, .cm-destaque-disco), & .cm-destaque.playing .cm-destaque-disco::before { animation: none; } }
 }

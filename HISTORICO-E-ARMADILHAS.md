@@ -899,3 +899,6 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Ordem e buscas no painel (2026-12-31):** Produtos por nome; Pedidos com `wc_order_search()` (número, nome,
   e-mail ou música); Lançamentos em ordem alfabética, com busca só na tela: os botões de marcar e publicar
   continuam valendo para o mês inteiro.
+- **Carrossel da home (2026-12-31):** os slides ficam no conteúdo da página 14 (UX Builder), fora do repo; o
+  visual está em `custom-style.css`, bloco "Carrossel da home". O shortcode `[cmidi_destaque]`, no slide 1,
+  sorteia a cada visita uma música [CM] publicada e com demo. Com cache de página inteira, a música ficaria fixa.
