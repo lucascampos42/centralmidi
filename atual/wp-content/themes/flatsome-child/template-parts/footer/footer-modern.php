@@ -98,6 +98,14 @@ $account_url  = function_exists('wc_get_page_permalink') ? wc_get_page_permalink
             <div class="cm-copyright">
                 &copy; <?php echo date('Y'); ?> <strong>Central MIDI</strong>. Todos os direitos reservados.
             </div>
+            <nav class="cm-footer-legal" aria-label="Informações legais">
+                <?php foreach (array('termos-de-uso' => 'Termos de uso e licença', 'politica-de-privacidade' => 'Política de privacidade') as $slug => $rotulo) :
+                    $pagina = get_page_by_path($slug);
+                    if ($pagina && $pagina->post_status === 'publish') : ?>
+                        <a href="<?php echo esc_url(get_permalink($pagina)); ?>"><?php echo esc_html($rotulo); ?></a>
+                <?php endif; endforeach; ?>
+                <button type="button" data-cm-cookies-abrir>Preferências de cookies</button>
+            </nav>
             <div class="cm-disclaimer">
                 Arquivos destinados ao estudo, aprendizado e uso profissional em conformidade com as leis vigentes.
             </div>

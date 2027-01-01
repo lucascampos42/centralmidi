@@ -3368,3 +3368,52 @@ html body.home #main .slider {
   }
   @media (prefers-reduced-motion: reduce) { & .cm-destaque.playing :is(.cm-destaque-rotulo, .cm-destaque-disco), & .cm-destaque.playing .cm-destaque-disco::before { animation: none; } }
 }
+
+/* Aviso de cookies (inc/cmidi-cookies.php) e links legais do rodapé */
+.cm-cookies {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 99980;
+  width: min(400px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--cm-border-color);
+  border-radius: 14px;
+  background: var(--cm-bg-card);
+  color: var(--cm-text-primary);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .28);
+}
+.cm-cookies[hidden] { display: none; }
+.cm-cookies p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.cm-cookies a { color: var(--cm-accent-primary); text-decoration: underline; }
+.cm-cookies div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html body .cm-cookies button {
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cm-acao);
+  color: var(--cm-acao-texto);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+}
+html body .cm-cookies button:hover { background: var(--cm-acao-hover); }
+html body .cm-cookies button:focus-visible, .cm-footer-legal :focus-visible { outline: 2px solid var(--cm-accent-primary); outline-offset: 2px; }
+body.cm-player-active .cm-cookies { bottom: 100px; }
+.cm-footer-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+html body .cm-footer-legal a, html body .cm-footer-legal button {
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 32px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+}
+@media (max-width: 600px) { .cm-cookies { left: 12px; bottom: 12px; } }

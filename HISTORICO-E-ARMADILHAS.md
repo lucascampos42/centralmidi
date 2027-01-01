@@ -936,3 +936,8 @@ demo está em uso, comparar com `BINARY demo_audio`.
   Ajustes no mesmo dia: 28 músicas por mês (27 com 3 por linha, 14 no celular), 4 estilos sorteados no celular, filtros na
   linha do título a partir de 1280px e newsletter em faixa escura com a pauta animada (`custom-style.css`). O `.cm-btn` do
   `style.css` usa `!important` em tudo: para mudar tamanho ou recuo dentro de `.nh`, só com `!important` também.
+
+- **Aviso de cookies (2027-01-01):** `inc/cmidi-cookies.php` entrega Analytics, AdSense e estatísticas do Jetpack com
+  `data-cm-src` no lugar do `src`; `assets/js/cookies.js` liga tudo no "Aceitar". Script novo de estatística ou anúncio
+  precisa entrar na lista `$alvos`. O Analytics só conta quem aceita: não comparar com os meses anteriores.
+  Cache de página inteira (hoje não há) quebraria isso, porque o HTML muda conforme o cookie `cm_cookies`.
