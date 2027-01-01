@@ -63,9 +63,15 @@
                 }
             });
 
-            if (pushUrl && window.history && window.history.pushState) {
-                window.history.pushState({ letter: params.letra || '', search: params.search || '' }, '', pushUrl);
+            if (pushUrl && params.search) {
+                // Trocado no lugar: cada letra digitada não pode virar um passo do voltar.
+                window.history.replaceState(window.history.state, '', pushUrl);
+            } else if (pushUrl) {
+                window.history.pushState({ letter: params.letra || '' }, '', pushUrl);
             }
+            // Copiar e compartilhar no celular usam estes endereços, não o da barra.
+            $('link[rel="canonical"]').attr('href', window.location.href);
+            $('meta[property="og:url"]').attr('content', window.location.href);
         }
 
         // Clique em Letra do Alfabeto
@@ -103,7 +109,7 @@
             searchTimeout = setTimeout(function() {
                 if (query.length >= 2) {
                     $letterBtns.removeClass('is-active');
-                    loadArtistas({ search: query }, null);
+                    loadArtistas({ search: query }, '?busca=' + encodeURIComponent(query));
                 } else if (query.length === 0) {
                     // Restaurar letra ativa
                     var $activeBtn = $letterBtns.filter('[data-letter="' + currentLetter + '"]');
@@ -122,6 +128,14 @@
             $searchInput.focus();
         });
 
+        // Link com a busca pronta (?busca=), vindo de quem compartilhou ou do voltar
+        function buscaDoEndereco() {
+            var busca = new URLSearchParams(window.location.search).get('busca') || '';
+            if (busca) $searchInput.val(busca).trigger('input');
+            return busca;
+        }
+        buscaDoEndereco();
+
         // Suporte a Voltar/Avançar do Navegador (History API)
         $(window).off('popstate.cmidiArtistas').on('popstate.cmidiArtistas', function() {
             // O tema pode ter trocado o conteúdo sem recarregar (navegacao.js).
@@ -137,6 +151,7 @@
             currentLetter = letter;
             $letterBtns.removeClass('is-active');
             $letterBtns.filter('[data-letter="' + letter + '"]').addClass('is-active');
+            if (buscaDoEndereco()) return;
             $searchInput.val('');
             $clearBtn.hide();
 

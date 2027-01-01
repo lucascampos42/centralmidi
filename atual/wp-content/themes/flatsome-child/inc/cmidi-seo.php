@@ -1,7 +1,7 @@
 <?php
 /**
  * Completa o SEOPress: título do catálogo de artistas e descrição das páginas que não têm uma escrita.
- * Endereço oficial (canonical), robots e sitemap ficam por conta do SEOPress.
+ * Endereço oficial (canonical), robots e sitemap ficam por conta do SEOPress, menos na busca e nas listas filtradas.
  */
 
 if (!defined('ABSPATH')) {
@@ -67,3 +67,40 @@ function cmidi_seo_descricao($descricao) {
     }
     return $descricao;
 }
+
+/**
+ * Endereço da busca ou da lista com filtro, ou '' nas outras páginas. O celular copia e compartilha
+ * o endereço oficial, não o da barra: sem isto o link chegaria ao cliente sem a busca e os filtros.
+ */
+function cmidi_seo_link_lista() {
+    global $wp_query;
+    $tipo = cmidi_lista_tipo($wp_query);
+    if ($tipo === false) {
+        return '';
+    }
+    $e = array_filter(array_intersect_key(cmidi_lista_escolhas($tipo), array_filter($_GET)));
+    if ($wp_query->is_search()) {
+        return add_query_arg(array('s' => rawurlencode(get_search_query(false)), 'post_type' => 'product') + $e, home_url('/'));
+    }
+    $objeto = get_queried_object();
+    return $e ? add_query_arg($e, $objeto instanceof WP_Term ? get_term_link($objeto) : home_url('/midis/')) : '';
+}
+
+// A busca não recebe endereço oficial do SEOPress; nas listas filtradas ele é trocado.
+add_action('wp_head', function () {
+    if (is_search() && ($link = cmidi_seo_link_lista())) {
+        echo '<link rel="canonical" href="' . esc_url($link) . '">' . "\n";
+    }
+}, 1);
+add_filter('seopress_titles_canonical', function ($tag) {
+    $link = is_search() ? '' : cmidi_seo_link_lista();
+    return $link ? '<link rel="canonical" href="' . esc_url($link) . '">' : $tag;
+});
+add_filter('seopress_social_og_url', function ($tag) {
+    $link = cmidi_seo_link_lista();
+    return $link ? '<meta property="og:url" content="' . esc_url($link) . '">' : $tag;
+});
+// Cada combinação de filtros não deve virar uma página no Google.
+add_filter('seopress_titles_robots_attrs', function ($regras) {
+    return !is_search() && cmidi_seo_link_lista() ? array('noindex', 'follow') : $regras;
+});

@@ -36,6 +36,10 @@
     main.replaceWith(novoMain);
 
     document.title = pagina.title;
+    // Copiar e compartilhar no celular usam estes endereços, não o da barra.
+    const ENDERECOS = 'link[rel="canonical"], meta[property="og:url"]';
+    document.head.querySelectorAll(ENDERECOS).forEach((item) => item.remove());
+    document.head.append(...pagina.querySelectorAll(ENDERECOS));
     const manter = ['cm-player-active', 'theme-light'].filter((classe) => document.body.classList.contains(classe));
     document.body.className = pagina.body.className.replace('woocommerce-no-js', 'woocommerce-js');
     document.body.classList.add(...manter);

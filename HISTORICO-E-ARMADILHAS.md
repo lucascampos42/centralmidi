@@ -954,3 +954,8 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Nome em lote (2027-01-01):** aba Produtos do painel, `cm_admin_nomes` em `inc/cmidi-painel.php`. Troca um trecho do
   `post_title` nas músicas do filtro, com prévia, até 5.000 por vez. Os nomes antigos ficam em `cmidi_nome_lote_<hora>`
   (as 5 últimas trocas). Grava direto no banco, sem `save_post`; endereço, artista vinculado e demo não mudam.
+
+- **Link da busca e dos filtros (2027-01-01):** o celular copia e compartilha o `canonical`/`og:url`, não a barra. Com
+  música tocando, `navegacao.js` trocava só o `<main>` e esses endereços ficavam os da página anterior; agora vão juntos.
+  Busca e listas filtradas têm endereço oficial próprio (`cmidi_seo_link_lista()`), e as filtradas saem do Google
+  (`noindex`). A busca de artistas usa `?busca=`. Quem trocar o endereço por JS precisa atualizar os dois também.
