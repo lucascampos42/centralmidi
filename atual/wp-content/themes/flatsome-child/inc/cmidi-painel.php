@@ -1696,3 +1696,119 @@ function cm_admin_generos_ajax() {
     delete_transient('midis_por_genero_html_v2');
     wp_send_json_success(array('total' => count($mudadas)));
 }
+
+/**
+ * NOME EM LOTE: troca um trecho do nome das músicas que estão na lista da aba Produtos.
+ * Cada troca guarda os nomes antigos em `cmidi_nome_lote_<hora>` (as 5 últimas), para desfazer.
+ */
+const CMIDI_NOMES_POR_VEZ = 5000; // shortcut: teto por troca, aumentar se um dia precisar mudar mais de uma vez só.
+
+/** id => array(nome de hoje, nome novo), só das músicas da lista que mudam. Maiúscula e minúscula dão no mesmo. */
+function cmidi_nomes_trocados($de, $para) {
+    global $wpdb;
+    list($join, $where) = cmidi_filtro_da_lista();
+    $linhas = $wpdb->get_results("SELECT DISTINCT p.ID, p.post_title FROM {$wpdb->posts} p $join WHERE $where"
+        . $wpdb->prepare(' AND (p.post_title LIKE %s OR p.post_title LIKE %s) ORDER BY p.post_title, p.ID', '%' . $wpdb->esc_like($de) . '%', '%&%;%'));
+    $mudam = array();
+    foreach ($linhas as $linha) {
+        $nome = html_entity_decode($linha->post_title, ENT_QUOTES, 'UTF-8');
+        $novo = preg_replace_callback('/' . preg_quote($de, '/') . '/iu', function () use ($para) { return $para; }, $nome, -1, $vezes);
+        $novo = $vezes ? sanitize_text_field($novo) : $nome;
+        if ($novo === $nome) continue;
+        // Nome guardado com "&amp;" continua guardado assim.
+        $mudam[(int) $linha->ID] = array($linha->post_title, $nome === $linha->post_title ? $novo : esc_html($novo));
+    }
+    return $mudam;
+}
+
+function cmidi_nome_lotes() {
+    global $wpdb;
+    return $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'cmidi\_nome\_lote\_%' ORDER BY option_name DESC");
+}
+
+add_action('wp_ajax_cm_admin_nomes', 'cm_admin_nomes_ajax');
+function cm_admin_nomes_ajax() {
+    cmidi_painel_verificar();
+    global $wpdb;
+    $fazer = sanitize_key($_POST['fazer'] ?? '');
+    $de    = (string) wp_unslash($_POST['de'] ?? '');
+    $para  = (string) wp_unslash($_POST['para'] ?? '');
+    $ler   = function ($nome) { return html_entity_decode($nome, ENT_QUOTES, 'UTF-8'); };
+
+    if ($fazer === 'ultimo') {
+        $nome = cmidi_nome_lotes()[0] ?? '';
+        $lote = $nome ? get_option($nome) : null;
+        wp_send_json_success(array(
+            'ultimo' => $lote ? array('lote' => $nome, 'de' => $lote['de'], 'para' => $lote['para'], 'total' => count($lote['nomes']), 'quando' => wp_date('d/m/Y H:i', $lote['quando'])) : null,
+        ));
+    }
+
+    $nomes = array();
+    if ($fazer === 'previa' || $fazer === 'trocar') {
+        if (trim($de) === '' || !wp_check_invalid_utf8($de)) wp_send_json_error('Escreva o trecho que quer trocar.');
+        $nomes = cmidi_nomes_trocados($de, $para);
+        if (count($nomes) > CMIDI_NOMES_POR_VEZ) {
+            wp_send_json_error('São ' . number_format_i18n(count($nomes)) . ' músicas, mais que o limite de ' . number_format_i18n(CMIDI_NOMES_POR_VEZ) . ' por vez. Filtre por artista, gênero ou mês.');
+        }
+        foreach ($nomes as $par) {
+            if ($par[1] === '') wp_send_json_error('A música "' . $ler($par[0]) . '" ficaria sem nome. Nada foi alterado.');
+        }
+        $assinatura = md5(serialize($nomes));
+    }
+    if ($fazer === 'previa') {
+        wp_send_json_success(array(
+            'total'      => count($nomes),
+            'assinatura' => $assinatura,
+            'itens'      => array_map(function ($id, $par) use ($ler) {
+                return array('id' => $id, 'antes' => $ler($par[0]), 'depois' => $ler($par[1]));
+            }, array_slice(array_keys($nomes), 0, 100), array_slice($nomes, 0, 100)),
+        ));
+    }
+
+    // Duas trocas ao mesmo tempo guardariam nomes antigos errados.
+    if (!$wpdb->get_var("SELECT GET_LOCK('cmidi_nome_lote', 5)")) {
+        wp_send_json_error('Outra troca de nome está em andamento. Tente de novo em instantes.');
+    }
+    $novo_lote = null;
+    if ($fazer === 'trocar') {
+        if (!$nomes || $assinatura !== ($_POST['assinatura'] ?? '')) {
+            wp_send_json_error('A lista mudou desde a prévia. Nada foi alterado: veja a prévia de novo.');
+        }
+        $novo_lote = array('de' => $de, 'para' => $para, 'quando' => time(), 'nomes' => $nomes);
+        $apagar    = array_slice(cmidi_nome_lotes(), 4);
+    } elseif ($fazer === 'desfazer') {
+        $nome = cmidi_nome_lotes()[0] ?? '';
+        if (!$nome || $nome !== ($_POST['lote'] ?? '')) {
+            wp_send_json_error('Essa troca já foi desfeita ou há outra mais nova. Recarregue a página.');
+        }
+        $nomes  = array_map('array_reverse', get_option($nome)['nomes']);
+        $apagar = array($nome);
+    } else {
+        wp_send_json_error('Pedido inválido.');
+    }
+
+    // Ou muda tudo, ou não muda nada. Música editada no meio do caminho, ou depois da troca, fica como está.
+    $mudadas = array();
+    $wpdb->query('START TRANSACTION');
+    try {
+        if ($novo_lote && !add_option('cmidi_nome_lote_' . sprintf('%.4F', microtime(true)), $novo_lote, '', false)) {
+            throw new RuntimeException('Não guardou os nomes antigos.');
+        }
+        foreach ($nomes as $id => $par) {
+            $ok = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->posts} SET post_title = %s WHERE ID = %d AND BINARY post_title = %s", $par[1], $id, $par[0]));
+            if ($ok === false) throw new RuntimeException($wpdb->last_error);
+            if ($ok) $mudadas[] = $id;
+        }
+        array_map('delete_option', $apagar);
+        if ($wpdb->query('COMMIT') === false) throw new RuntimeException($wpdb->last_error);
+    } catch (Throwable $erro) {
+        $wpdb->query('ROLLBACK');
+        wp_cache_flush(); // a opção do lote pode ter ficado só no cache
+        error_log('Nome em lote: ' . $erro->getMessage());
+        wp_send_json_error('Não deu certo e nenhum nome foi alterado. Tente de novo.');
+    }
+    wp_cache_delete_multiple($mudadas, 'posts');
+    wp_cache_set_posts_last_changed();
+    CentralMidi_DB::flush_midi_cache();
+    wp_send_json_success(array('total' => count($mudadas)));
+}

@@ -950,3 +950,7 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Capas (2027-01-01):** a imagem "EXCLUSIVO" (anexo 1048115) saiu de 6.175 músicas; a lista está no servidor, em
   `backup-centralmidi/capa-exclusivo-2027-01-01.json`. A capa é a foto da música, depois a do artista, depois o ícone.
   `--cm-accent-secondary` era azul e agora aponta para o dourado.
+
+- **Nome em lote (2027-01-01):** aba Produtos do painel, `cm_admin_nomes` em `inc/cmidi-painel.php`. Troca um trecho do
+  `post_title` nas músicas do filtro, com prévia, até 5.000 por vez. Os nomes antigos ficam em `cmidi_nome_lote_<hora>`
+  (as 5 últimas trocas). Grava direto no banco, sem `save_post`; endereço, artista vinculado e demo não mudam.

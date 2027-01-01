@@ -180,6 +180,12 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 .falhas { flex: none; max-height: 180px; padding: 14px 16px; overflow: auto; border: 1px solid var(--cm-accent-danger); border-radius: 12px; }
 .falhas > div { display: flex; align-items: center; justify-content: space-between; color: var(--cm-accent-danger); }
 .lancamentos .tabela .orfaos-table td { padding-block: 8px; }
+.admin-tools-page .lote-nomes { flex-basis: 100%; }
+.admin-tools-page .lote-nomes ul { max-height: 320px; margin: 8px 0 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--cm-border-color); border-radius: 10px; }
+.admin-tools-page .lote-nomes li { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; padding: 8px 12px; font-size: 14px; overflow-wrap: anywhere; }
+.admin-tools-page .lote-nomes li + li { border-top: 1px solid var(--cm-border-color); }
+.admin-tools-page .lote-nomes del { color: var(--cm-text-muted); }
+.admin-tools-page .lote-nomes ins { font-weight: 600; text-decoration: none; }
 .admin-tools-page .nome-final { display: block; margin-top: 4px; color: var(--cm-text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .admin-tools-page .repetida { display: block; color: var(--cor-m); font-size: 12px; text-decoration: underline; }
 .admin-tools-page .novo-artista { display: block; min-height: 24px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--cm-accent-primary); font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.3; text-align: left; text-transform: none; cursor: pointer; }

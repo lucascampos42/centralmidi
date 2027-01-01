@@ -111,6 +111,9 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           <button type="button" class="button so-largo" :aria-expanded="String(generos.aberto)" @click="abrirGeneros">
             <i class="ri-disc-line" aria-hidden="true"></i> Gênero do artista
           </button>
+          <button type="button" class="button so-largo" :aria-expanded="String(nomes.aberto)" @click="abrirNomes">
+            <i class="ri-edit-line" aria-hidden="true"></i> Nome em lote
+          </button>
           <button type="button" @click="checkDuplicates" class="button" :disabled="isCheckingDupes">
             <i class="ri-file-copy-line" aria-hidden="true"></i> {{ isCheckingDupes ? 'Verificando...' : 'Duplicidades' }}
           </button>
@@ -154,6 +157,24 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           </template>
           <p v-if="generos.ultimo">Última troca: {{ num(generos.ultimo.total) }} {{ generos.ultimo.total === 1 ? 'música' : 'músicas' }} de {{ generos.ultimo.artista }} para {{ generos.ultimo.para }}, em {{ generos.ultimo.quando }}.
             <button type="button" class="button button-sm" :disabled="generos.ocupado" @click="desfazerGeneros">Desfazer</button></p>
+        </form>
+
+        <form v-if="nomes.aberto" class="lote-preco so-largo" @submit.prevent="verNomes">
+          <label>Trocar este trecho do nome<input type="text" v-model="nomes.de" @input="nomes.previa = null" maxlength="200" required></label>
+          <label>Por este<input type="text" v-model="nomes.para" @input="nomes.previa = null" maxlength="200" placeholder="Vazio apaga o trecho"></label>
+          <button type="submit" class="button" :class="{ primary: !nomes.previa }" :disabled="!nomes.de.trim() || nomes.ocupado || isLoading">{{ nomes.ocupado ? 'Aguarde...' : 'Ver como fica' }}</button>
+          <button v-if="nomes.previa && nomes.previa.total" type="button" class="button primary" :disabled="nomes.ocupado || isLoading" @click="trocarNomes">Trocar {{ num(nomes.previa.total) }} {{ nomes.previa.total === 1 ? 'música' : 'músicas' }}</button>
+          <button type="button" class="button quieto" @click="nomes.aberto = false">Fechar</button>
+          <p>Vale para {{ temFiltro ? 'as músicas do filtro acima' : 'todas as músicas; use os filtros acima para escolher só algumas' }}. Maiúsculas e minúsculas não fazem diferença na procura.</p>
+          <div v-if="nomes.previa" class="lote-nomes" role="status">
+            <p v-if="!nomes.previa.total">Nenhuma música muda com essa troca.</p>
+            <template v-else>
+              <p v-if="nomes.previa.total > nomes.previa.itens.length">Mostrando as primeiras {{ nomes.previa.itens.length }} de {{ num(nomes.previa.total) }}.</p>
+              <ul><li v-for="i in nomes.previa.itens" :key="i.id"><del>{{ i.antes }}</del><ins>{{ i.depois }}</ins></li></ul>
+            </template>
+          </div>
+          <p v-if="nomes.ultimo">Última troca: "{{ nomes.ultimo.de }}" por {{ nomes.ultimo.para ? '"' + nomes.ultimo.para + '"' : 'nada' }} em {{ num(nomes.ultimo.total) }} {{ nomes.ultimo.total === 1 ? 'música' : 'músicas' }}, em {{ nomes.ultimo.quando }}.
+            <button type="button" class="button button-sm" :disabled="nomes.ocupado" @click="desfazerNomes">Desfazer</button></p>
         </form>
 
         <?php ob_start(); // A mesma tabela serve à guia Lançamentos. ?>

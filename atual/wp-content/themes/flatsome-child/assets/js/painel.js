@@ -71,6 +71,7 @@ const painel = Vue.createApp({
     pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', busca: '', carregando: false, erro: '' },
     precos: { aberto: false, itens: [], de: '', para: '', ultimo: null, ocupado: false },
     generos: { aberto: false, artista: '', itens: [], para: '', ultimo: null, ocupado: false },
+    nomes: { aberto: false, de: '', para: '', previa: null, ultimo: null, ocupado: false },
     demoAudit: null,
     isAuditingDemos: false,
     isSwappingPairs: false,
@@ -318,7 +319,7 @@ const painel = Vue.createApp({
       else this.aplicarRota();
     });
     this.init();
-    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando || this.emailMudou || this.precos.ocupado || this.generos.ocupado) e.preventDefault(); });
+    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando || this.emailMudou || this.precos.ocupado || this.generos.ocupado || this.nomes.ocupado) e.preventDefault(); });
     // Mostra o que foi feito em outro computador.
     setInterval(() => {
       const l = this.lanc;
@@ -580,6 +581,7 @@ const painel = Vue.createApp({
       this.isLoading = false;
       if (!daLoja && this.precos.aberto) this.contarPrecos();
       if (!daLoja && this.generos.aberto) this.contarGeneros();
+      if (!daLoja) this.nomes.previa = null; // a prévia era da lista anterior
     },
     async saveProduct(p, field) {
       p.isSaving = true;
@@ -725,6 +727,7 @@ const painel = Vue.createApp({
     },
     abrirPrecos() {
       this.precos.aberto = !this.precos.aberto;
+      this.nomes.aberto = false;
       this.generos.aberto = false;
       if (this.precos.aberto) this.contarPrecos();
     },
@@ -764,9 +767,59 @@ const painel = Vue.createApp({
         this.loadProducts(this.currentPage);
       }
     },
+    async abrirNomes() {
+      this.nomes.aberto = !this.nomes.aberto;
+      this.precos.aberto = false;
+      this.generos.aberto = false;
+      if (!this.nomes.aberto) return;
+      try {
+        this.nomes.ultimo = (await this.chamarEmails('cm_admin_nomes', { fazer: 'ultimo' })).ultimo;
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      }
+    },
+    async verNomes() {
+      const nom = this.nomes;
+      const pedido = JSON.stringify([nom.de, nom.para, this.filters]);
+      nom.ocupado = true;
+      try {
+        const d = await this.chamarEmails('cm_admin_nomes', { ...this.filters, fazer: 'previa', de: nom.de, para: nom.para });
+        // Se o texto ou o filtro mudou enquanto carregava, a resposta já não serve.
+        if (pedido === JSON.stringify([nom.de, nom.para, this.filters])) nom.previa = d;
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        nom.ocupado = false;
+      }
+    },
+    trocarNomes() {
+      const { de, para, previa } = this.nomes;
+      if (!confirm('Trocar "' + de + '" por ' + (para ? '"' + para + '"' : 'nada') + ' no nome de ' + this.num(previa.total) + (previa.total === 1 ? ' música?' : ' músicas?'))) return;
+      this.gravarNomes({ ...this.filters, fazer: 'trocar', de, para, assinatura: previa.assinatura }, 'com o nome novo');
+    },
+    desfazerNomes() {
+      const u = this.nomes.ultimo;
+      if (!confirm('Devolver o nome antigo das ' + this.num(u.total) + ' músicas? As que foram renomeadas depois ficam como estão.')) return;
+      this.gravarNomes({ fazer: 'desfazer', lote: u.lote }, 'com o nome antigo de volta');
+    },
+    async gravarNomes(dados, feito) {
+      this.nomes.ocupado = true;
+      try {
+        const { total } = await this.chamarEmails('cm_admin_nomes', dados);
+        this.showToast(this.num(total) + (total === 1 ? ' música ' : ' músicas ') + feito);
+        this.nomes.ultimo = (await this.chamarEmails('cm_admin_nomes', { fazer: 'ultimo' })).ultimo;
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        this.nomes.ocupado = false;
+        this.nomes.previa = null;
+        this.loadProducts(this.currentPage);
+      }
+    },
     abrirGeneros() {
       this.generos.aberto = !this.generos.aberto;
       this.precos.aberto = false;
+      this.nomes.aberto = false;
       if (this.generos.aberto) this.contarGeneros();
     },
     async contarGeneros() {
