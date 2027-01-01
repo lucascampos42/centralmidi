@@ -637,6 +637,8 @@ const painel = Vue.createApp({
         p.mes_ids = row.mes_ids || [];
       } else if (field === 'rlm') {
         p.rlm = row.rlm;
+      } else if (field === '_regular_price') {
+        p.preco = row.preco; // com os centavos: 33 vira 33.00
       }
     },
     buscarArtista(p) {
@@ -1003,6 +1005,7 @@ const painel = Vue.createApp({
         if (!res || !res.success) throw new Error((res && res.data) || 'Não foi possível salvar');
         o.pronta = res.data.pronta;
         o.por = res.data.por;
+        if (campos.includes('price')) o.price = Number(o.price).toFixed(2);
         return true;
       } catch (e) {
         this.showToast('Não salvou: ' + e.message, 'error');

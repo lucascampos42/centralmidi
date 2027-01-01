@@ -44,6 +44,7 @@ $paged = max(1, get_query_var('paged'));
     </div>
 
     <div class="shop-container">
+        <?php cmidi_barra_listas(); ?>
         <?php if (have_posts()) : ?>
             <div class="cm-search-toolbar">
                 <div class="cm-toolbar-info">

@@ -808,14 +808,14 @@ class CentralMidi_DB {
      * Mantém gêneros sem nenhum MIDI, com qtd = 0, porque a listagem pública
      * usava hide_empty => false e exibia os 25. Uma query só, com LEFT JOIN.
      *
-     * @return array[] Cada item: nome, qtd.
+     * @return array[] Cada item: id, nome, qtd.
      */
     public static function get_generos_com_contagem() {
         global $wpdb;
         $generos_table = self::generos_table_name();
         $table_name    = self::table_name();
         $rows = $wpdb->get_results(
-            "SELECT g.nome, COUNT(m.id) AS qtd
+            "SELECT g.id, g.nome, COUNT(m.id) AS qtd
                FROM {$generos_table} AS g
           LEFT JOIN {$table_name} AS m ON m.genero_id = g.id
            GROUP BY g.id, g.nome
@@ -825,6 +825,7 @@ class CentralMidi_DB {
         $out = array();
         foreach ((array) $rows as $row) {
             $out[] = array(
+                'id'   => (int) $row->id,
                 'nome' => (string) $row->nome,
                 'qtd'  => (int) $row->qtd,
             );

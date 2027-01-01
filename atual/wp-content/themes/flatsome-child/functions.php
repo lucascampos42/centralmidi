@@ -98,6 +98,7 @@ function cmidi_local_placeholder($src) {
 require get_stylesheet_directory() . '/inc/cmidi-contato.php';
 require get_stylesheet_directory() . '/inc/cmidi-newsletter.php';
 require get_stylesheet_directory() . '/inc/cmidi-destaque.php';
+require get_stylesheet_directory() . '/inc/cmidi-listas.php';
 require get_stylesheet_directory() . '/inc/cmidi-seo.php';
 require get_stylesheet_directory() . '/inc/cmidi-emails.php';
 require get_stylesheet_directory() . '/inc/cmidi-painel.php';
@@ -330,6 +331,7 @@ function query_music_featured() {
     ob_start();
     ?>
     <div class="cm-home-releases-wrapper">
+        <?php cmidi_barra_listas(true); ?>
         <?php foreach ($month_data as $index => $release) : ?>
             <section class="cm-month-section<?php echo ($index > 0) ? ' cm-month-section--bordered' : ''; ?>">
                 <div class="cm-section-header">
@@ -498,12 +500,11 @@ function cmidi_taxonomy_posts_per_page($query) {
     if (!is_admin() && $query->is_main_query()) {
         if ($query->is_tax('mes_de_lancamento') || $query->is_tax('genero_musical')) {
             $query->set('posts_per_page', 20);
-            $query->set('cmidi_order_by_song', true);
         }
     }
 }
 
-// 6.1 Catálogo da loja ("/midis/") — 20 por página + ordenação nativa.
+// 6.1 Catálogo da loja ("/midis/") — 20 por página. A ordem e os filtros ficam em inc/cmidi-listas.php.
 // Roda depois do WooCommerce (prioridade 10) para sobrepor o menu_order dele.
 add_action('pre_get_posts', 'cmidi_shop_catalog_query', 20);
 function cmidi_shop_catalog_query($query) {
@@ -515,38 +516,13 @@ function cmidi_shop_catalog_query($query) {
     }
 
     $query->set('posts_per_page', 20);
-
-    $ordem = isset($_GET['ordem']) ? sanitize_key(wp_unslash($_GET['ordem'])) : 'nome';
-    if ('data' === $ordem) {
-        $query->set('cmidi_order_by_song', false);
-        $query->set('orderby', 'date');
-        $query->set('order', 'DESC');
-    } elseif ('nome-desc' === $ordem) {
-        $query->set('cmidi_order_by_song', true);
-        $query->set('order', 'DESC');
-    } else {
-        $query->set('cmidi_order_by_song', true);
-        $query->set('order', 'ASC');
-    }
 }
 
-// Ordena especificamente pelo NOME DA MÚSICA (parte após a barra '/')
-add_filter('posts_orderby', 'cmidi_sort_by_song_title', 20, 2);
-function cmidi_sort_by_song_title($orderby, $query) {
-    global $wpdb;
-    if ($query->get('cmidi_order_by_song')) {
-        // Separa o título após a primeira barra e ordena alfabeticamente pelo nome da música
-        $order = strtoupper($query->get('order')) === 'DESC' ? 'DESC' : 'ASC';
-        return "TRIM(IF(LOCATE('/', {$wpdb->posts}.post_title) > 0, SUBSTRING({$wpdb->posts}.post_title, LOCATE('/', {$wpdb->posts}.post_title) + 1), {$wpdb->posts}.post_title)) {$order}";
-    }
-    return $orderby;
-}
-
-// Na busca, as versões Central MIDI ([CM] no nome) vêm primeiro; depois vale a ordem de sempre.
+// Na busca, as versões Central MIDI ([CM] no nome) vêm primeiro, até o cliente escolher outra ordem.
 add_filter('posts_orderby', 'cmidi_casa_primeiro', 30, 2);
 function cmidi_casa_primeiro($orderby, $query) {
     global $wpdb;
-    $pagina_de_busca = !is_admin() && $query->is_main_query() && $query->is_search() && 'product' === $query->get('post_type');
+    $pagina_de_busca = !is_admin() && $query->is_main_query() && $query->is_search() && 'product' === $query->get('post_type') && empty($_GET['ordem']);
     if (!$pagina_de_busca && !$query->get('cmidi_casa_primeiro')) {
         return $orderby;
     }

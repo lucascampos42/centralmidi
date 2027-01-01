@@ -416,8 +416,7 @@ function pa_admin_save_product() {
             $price = is_numeric($price) ? number_format((float)$price, 2, '.', '') : '';
             update_post_meta($product_id, '_regular_price', $price);
             update_post_meta($product_id, '_price', $price);
-            // A loja ordena e filtra por esta cópia do preço.
-            $wpdb->update($wpdb->wc_product_meta_lookup, array('min_price' => $price === '' ? null : $price, 'max_price' => $price === '' ? null : $price), array('product_id' => $product_id));
+            cmidi_copiar_preco(array($product_id));
             if (function_exists('wc_delete_product_transients')) {
                 wc_delete_product_transients($product_id);
             }
@@ -879,6 +878,7 @@ function cm_admin_create_product_from_orphan_ajax() {
     $price = is_numeric($price) ? number_format((float)$price, 2, '.', '') : '20.00';
     update_post_meta($product_id, '_price', $price);
     update_post_meta($product_id, '_regular_price', $price);
+    cmidi_copiar_preco(array($product_id));
     update_post_meta($product_id, '_virtual', 'yes');
     update_post_meta($product_id, '_downloadable', 'yes');
 
@@ -1405,6 +1405,15 @@ function cm_admin_pedidos_ajax() {
     wp_send_json_success(array('itens' => $itens, 'total' => (int) $busca->total, 'paginas' => max(1, (int) $busca->max_num_pages)));
 }
 
+/** A loja ordena e filtra pelo preço copiado na tabela do WooCommerce. Cria a linha quando a música ainda não tem. */
+function cmidi_copiar_preco(array $ids) {
+    global $wpdb;
+    $em = implode(',', array_map('intval', $ids));
+    return $wpdb->query("INSERT INTO {$wpdb->wc_product_meta_lookup} (product_id, min_price, max_price)
+        SELECT post_id, NULLIF(MIN(meta_value), ''), NULLIF(MIN(meta_value), '') FROM {$wpdb->postmeta} WHERE meta_key='_price' AND post_id IN ($em) GROUP BY post_id
+        ON DUPLICATE KEY UPDATE min_price=VALUES(min_price), max_price=VALUES(max_price)");
+}
+
 /**
  * PREÇO EM LOTE: troca o preço das músicas que estão na lista da aba Produtos.
  * Cada troca guarda os preços antigos em `cmidi_preco_lote_<hora>` (as 5 últimas), para desfazer.
@@ -1414,8 +1423,7 @@ function cmidi_gravar_precos(array $ids, $preco) {
     foreach (array_chunk(array_map('intval', $ids), 2000) as $grupo) {
         $em = implode(',', $grupo);
         $ok = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->postmeta} SET meta_value=%s WHERE meta_key IN ('_price','_regular_price') AND post_id IN ($em)", $preco));
-        // A loja ordena e filtra por esta cópia do preço.
-        $copia = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->wc_product_meta_lookup} SET min_price=%s, max_price=%s WHERE product_id IN ($em)", $preco, $preco));
+        $copia = cmidi_copiar_preco($grupo);
         if ($ok === false || $copia === false) {
             throw new RuntimeException($wpdb->last_error);
         }

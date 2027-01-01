@@ -22,10 +22,6 @@ global $wp_query;
 $cm_total     = (int) $wp_query->found_posts;
 $cm_paged     = max( 1, (int) get_query_var( 'paged' ) );
 $cm_max_pages = (int) $wp_query->max_num_pages;
-$cm_ordem     = isset( $_GET['ordem'] ) ? sanitize_key( wp_unslash( $_GET['ordem'] ) ) : 'nome'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
-	$cm_ordem = 'nome';
-}
 ?>
 
 <div class="catalogo-midis-page cm-archive-page">
@@ -50,6 +46,7 @@ if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
 	</div>
 
 	<div class="shop-container">
+		<?php cmidi_barra_listas(); ?>
 		<div class="cm-search-toolbar">
 			<div class="cm-toolbar-info">
 				<i class="ri-music-2-line"></i>
@@ -59,15 +56,6 @@ if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
 				</span>
 			</div>
 			<div class="cm-toolbar-actions">
-				<form class="cm-catalog-sort" method="get" action="<?php echo esc_url( home_url( '/midis/' ) ); ?>">
-					<label for="cm-ordem-select">Ordenar por</label>
-					<select id="cm-ordem-select" name="ordem" onchange="this.form.requestSubmit();">
-						<option value="nome" <?php selected( $cm_ordem, 'nome' ); ?>>Nome (A–Z)</option>
-						<option value="nome-desc" <?php selected( $cm_ordem, 'nome-desc' ); ?>>Nome (Z–A)</option>
-						<option value="data" <?php selected( $cm_ordem, 'data' ); ?>>Mais recentes</option>
-					</select>
-					<noscript><button type="submit" class="cm-btn-catalog-link">Aplicar</button></noscript>
-				</form>
 				<a href="<?php echo esc_url( home_url( '/artistas/' ) ); ?>" class="cm-btn-catalog-link">
 					<i class="ri-user-star-line"></i> Por artista
 				</a>
@@ -134,7 +122,7 @@ if ( ! in_array( $cm_ordem, array( 'nome', 'nome-desc', 'data' ), true ) ) {
 		<?php else : ?>
 			<div class="cm-search-empty">
 				<i class="ri-music-2-line" style="font-size: 3rem; color: #64748b; display: block; margin-bottom: 15px;"></i>
-				<p>Nenhum MIDI encontrado no catálogo.</p>
+				<p>Nenhum MIDI encontrado.</p>
 				<a href="<?php echo esc_url( home_url( '/artistas/' ) ); ?>" class="cm-btn cm-btn-primary" style="margin-top: 15px; display: inline-flex;">
 					Ver catálogo de artistas
 				</a>
