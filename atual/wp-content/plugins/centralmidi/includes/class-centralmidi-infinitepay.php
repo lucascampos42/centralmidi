@@ -28,9 +28,6 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, array($this, 'process_admin_options'));
         add_action('woocommerce_api_cmidi_infinitepay', array($this, 'receber'));
         add_action('woocommerce_email_before_order_table', array($this, 'botao_no_email'), 10, 4);
-        add_filter('woocommerce_email_subject_new_order', array($this, 'assunto_sem_pagamento'), 10, 2);
-        add_filter('woocommerce_email_heading_new_order', array($this, 'titulo_sem_pagamento'), 10, 2);
-        add_filter('woocommerce_email_additional_content_new_order', array($this, 'mensagem_sem_pagamento'), 10, 2);
     }
 
     public function init_form_fields() {
@@ -89,7 +86,7 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
         return array('result' => 'success', 'redirect' => $link);
     }
 
-    /** O WooCommerce não manda e-mail de pedido pendente: saem aqui o do cliente e o da loja, uma vez por pedido. */
+    /** O WooCommerce não manda e-mail de pedido pendente: sai aqui o do cliente, uma vez por pedido. A loja só recebe quando é pago. */
     private function avisar_por_email(WC_Order $pedido) {
         if ($pedido->get_meta('_infinitepay_avisado')) {
             return;
@@ -97,28 +94,9 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
         $pedido->update_meta_data('_infinitepay_avisado', time());
         $pedido->save();
         $emails = WC()->mailer()->get_emails();
-        foreach (array('WC_Email_Customer_On_Hold_Order', 'WC_Email_New_Order') as $qual) {
-            if (isset($emails[$qual])) {
-                $emails[$qual]->trigger($pedido->get_id(), $pedido);
-            }
+        if (isset($emails['WC_Email_Customer_On_Hold_Order'])) {
+            $emails['WC_Email_Customer_On_Hold_Order']->trigger($pedido->get_id(), $pedido);
         }
-    }
-
-    /** O "novo pedido" da loja, enquanto não foi pago, diz isso em vez de festejar a venda. */
-    private function sem_pagamento($pedido) {
-        return $pedido instanceof WC_Order && $pedido->get_payment_method() === $this->id && $pedido->needs_payment();
-    }
-
-    public function assunto_sem_pagamento($texto, $pedido) {
-        return $this->sem_pagamento($pedido) ? 'Pedido #' . $pedido->get_order_number() . ' aguardando pagamento' : $texto;
-    }
-
-    public function titulo_sem_pagamento($texto, $pedido) {
-        return $this->sem_pagamento($pedido) ? 'Pedido aguardando pagamento' : $texto;
-    }
-
-    public function mensagem_sem_pagamento($texto, $pedido) {
-        return $this->sem_pagamento($pedido) ? '<strong>Ainda não foi pago: não envie os MIDIs.</strong> Quando a InfinitePay confirmar o pagamento, chega outro e-mail avisando.' : $texto;
     }
 
     /** O aplicativo do WooCommerce só avisa de pedido pago ou aguardando: aqui ele avisa também do pendente. */
@@ -206,7 +184,7 @@ class CentralMidi_InfinitePay extends WC_Payment_Gateway {
                 $pedido->save();
                 return true;
             }
-            // Aplicativo e e-mail da loja avisam uma vez por pedido; sem estas marcas avisam de novo, agora do pagamento.
+            // O aplicativo já avisou do pedido sem pagamento; sem a marca avisa de novo, agora do pago. O e-mail da loja sai só aqui.
             $pedido->delete_meta_data('_wc_push_notification_sent');
             $pedido->set_new_order_email_sent(false);
             if ($valor < $this->centavos($pedido->get_total())) {

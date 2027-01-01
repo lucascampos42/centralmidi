@@ -912,3 +912,10 @@ demo está em uso, comparar com `BINARY demo_audio`.
   `painel.js` mantém os espaços entre botões; sem ele o visual muda. Objeto só vira reativo depois de entrar em
   `this`: alterar a variável original não atualiza a tela. No console, a instância é
   `document.querySelector('#app')._vnode.component.proxy` (não existe mais `__vue__`).
+- **E-mail da InfinitePay (2027-01-01):** a loja recebe o "Novo pedido" só quando o pagamento é confirmado (pedido
+  do cliente: chegavam três). O cliente continua recebendo o "Pedido recebido" com o botão de pagar.
+- **Ordem e filtros das listas (2027-01-01):** tudo em `inc/cmidi-listas.php`, pela URL (`ordem`, `genero`, `mes`).
+  Vale para catálogo, busca, gênero, mês e artista; na home a barra só leva ao catálogo. Gênero e mês do filtro
+  vêm das tabelas do plugin, não das taxonomias.
+- **Cópia de preço (2027-01-01):** `cmidi_copiar_preco()` é o único ponto que grava `wp_wc_product_meta_lookup`, e cria
+  a linha quando falta. Música lançada pelo painel nascia sem ela (163 acertadas) e caía no fim da ordem por preço.
