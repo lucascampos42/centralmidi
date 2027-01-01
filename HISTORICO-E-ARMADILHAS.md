@@ -908,3 +908,7 @@ demo está em uso, comparar com `BINARY demo_audio`.
   `rlm` e `url_demo` não existem mais na postmeta. O código está no git (até `8161096`) e em
   `atual/.local-excluidos/migracao-2027-01-01/`. Antes de qualquer reuso, restaurar as duas chaves de
   `backup/2026-09-27/metas-acf-dos-produtos.sql`, filtrando (nunca o arquivo inteiro).
+- **Painel em Vue 3 (2027-01-01):** `assets/vendor/vue-3.5.49.prod.js`. O `whitespace: 'preserve'` no fim de
+  `painel.js` mantém os espaços entre botões; sem ele o visual muda. Objeto só vira reativo depois de entrar em
+  `this`: alterar a variável original não atualiza a tela. No console, a instância é
+  `document.querySelector('#app')._vnode.component.proxy` (não existe mais `__vue__`).

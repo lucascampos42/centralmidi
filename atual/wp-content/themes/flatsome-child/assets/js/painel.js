@@ -1,17 +1,18 @@
 /**
- * Painel /ferramentas-admin/ (Vue 2).
+ * Painel /ferramentas-admin/ (Vue 3).
  */
 const { ajaxUrl, nonce, adminPostUrl } = window.cmidiPainel;
 
 // Componente separado: o tempo muda várias vezes por segundo e não pode redesenhar as tabelas.
-Vue.component('cm-player', {
+const cmPlayer = {
+  emits: ['trocar', 'fechar'],
   props: ['faixa'],
   data() { return { tempo: 0, duracao: 0, tocando: false, erro: false, onda: '' }; },
   watch: {
     'faixa.url'() { this.carregar(); }
   },
   mounted() { this.carregar(); },
-  beforeDestroy() { this.$refs.audio.pause(); },
+  beforeUnmount() { this.$refs.audio.pause(); },
   methods: {
     carregar() {
       const audio = this.$refs.audio;
@@ -60,11 +61,11 @@ Vue.component('cm-player', {
       <time>{{ fmt(tempo) }} / {{ fmt(duracao) }}</time>
       <button type="button" class="button quieto icone" aria-label="Fechar player" @click="$emit('fechar')"><i class="ri-close-line"></i></button>
     </div>`
-});
+};
 
-new Vue({
-  el: '#app',
-  data: {
+const painel = Vue.createApp({
+  components: { cmPlayer },
+  data: () => ({
     activeTab: 'produtos',
     emails: { itens: [], aberto: '', aparencia: {}, rascunho: {}, original: '', assunto: '', html: '', erro: '', erroPrevia: '', teste: '', montando: false, salvando: false, testando: false },
     pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', busca: '', carregando: false, erro: '' },
@@ -111,7 +112,7 @@ new Vue({
     isExporting: false,
     isCheckingDupes: false,
     lanc: { meses: [], pasta: '', itens: [], falhas: [], carregando: false, enviando: false, arrastando: false, feitos: 0, total: 0, filtro: '', busca: '', publicando: false, marcando: false, aviso: '' }
-  },
+  }),
   computed: {
     mesAberto() {
       return this.lanc.meses.find(m => m.pasta === this.lanc.pasta);
@@ -819,7 +820,7 @@ new Vue({
       orphan._timerArtista = setTimeout(async () => {
         const data = await this.callApi('pa_admin_buscar_artistas', { termo });
         if (data && data.success) {
-          this.$set(orphan, 'artist_opcoes', data.data);
+          orphan.artist_opcoes = data.data;
         }
       }, 300);
     },
@@ -1219,7 +1220,7 @@ new Vue({
       }
     },
     async applySingleFix(item, index) {
-      this.$set(item, 'isFixing', true);
+      item.isFixing = true;
       try {
         const res = await this.callApi('cm_admin_apply_demo_fixes', {
           id: item.id,
@@ -1237,7 +1238,7 @@ new Vue({
       } catch (e) {
         this.showToast('Erro de conexão ao corrigir vínculo', 'error');
       } finally {
-        this.$set(item, 'isFixing', false);
+        item.isFixing = false;
       }
     },
     async createProductFromOrphan(orphan) {
@@ -1245,7 +1246,7 @@ new Vue({
         alert('Por favor, informe o título da música.');
         return;
       }
-      this.$set(orphan, 'isCreating', true);
+      orphan.isCreating = true;
       try {
         const res = await this.callApi('cm_admin_create_product_from_orphan', {
           path: orphan.path,
@@ -1282,12 +1283,12 @@ new Vue({
       } catch (e) {
         this.showToast('Erro de conexão ao criar produto', 'error');
       } finally {
-        this.$set(orphan, 'isCreating', false);
+        orphan.isCreating = false;
       }
     },
     async excluirDemo(orphan) {
       if (!confirm(`Excluir "${orphan.filename}"?\n\nO mp3 será apagado da pasta sem_cadastro e não dá para desfazer.`)) return;
-      this.$set(orphan, 'isCreating', true);
+      orphan.isCreating = true;
       try {
         const res = await this.callApi('cm_admin_excluir_demo', { path: orphan.path });
         if (res && res.success) {
@@ -1303,7 +1304,7 @@ new Vue({
       } catch (e) {
         this.showToast('Erro de conexão ao excluir demo', 'error');
       } finally {
-        this.$set(orphan, 'isCreating', false);
+        orphan.isCreating = false;
       }
     },
     exportOrphansCSV() {
@@ -1337,7 +1338,7 @@ new Vue({
       const file = event.target.files && event.target.files[0];
       if (!file) return;
 
-      this.$set(item, 'isUploading', true);
+      item.isUploading = true;
       const formData = new FormData();
       formData.append('action', 'cm_admin_upload_missing_demo');
       formData.append('_wpnonce', nonce);
@@ -1364,7 +1365,7 @@ new Vue({
       } catch (err) {
         this.showToast('Erro de conexão ao realizar upload', 'error');
       } finally {
-        this.$set(item, 'isUploading', false);
+        item.isUploading = false;
         // Limpa o input file para permitir novo upload se necessário
         event.target.value = '';
       }
@@ -1378,3 +1379,6 @@ new Vue({
     }
   }
 });
+// Os espaços entre botões e ícones escritos no PHP fazem parte do visual.
+painel.config.compilerOptions.whitespace = 'preserve';
+painel.mount('#app');

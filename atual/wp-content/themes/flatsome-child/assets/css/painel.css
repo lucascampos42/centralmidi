@@ -261,7 +261,7 @@ html #main.admin-tools-page { background: var(--cm-bg-body); color: var(--cm-tex
 .admin-toast { position: fixed; z-index: 9999; right: 28px; bottom: 96px; max-width: 420px; padding: 14px 18px; border-radius: 12px; background: var(--cm-text-primary); color: var(--cm-bg-body); font-size: 14px; font-weight: 600; box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
 .admin-toast.error { background: #c62828; color: #fff; }
 .toast-enter-active, .toast-leave-active { transition: opacity .2s, transform .2s; }
-.toast-enter, .toast-leave-to { opacity: 0; transform: translateY(10px); }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
 .save-spinner { display: inline-block; flex: none; width: 15px; height: 15px; border: 2px solid var(--cm-border-color); border-top-color: var(--cm-accent-primary); border-radius: 50%; animation: cm-spin .8s linear infinite; }
 .foto-img .save-spinner, .vazio .save-spinner { width: 30px; height: 30px; }
 .carregando { position: absolute; z-index: 20; top: 0; left: 0; width: 30%; height: 3px; border-radius: 2px; background: var(--cm-accent-primary); animation: cm-corre 1s ease-in-out infinite; }
