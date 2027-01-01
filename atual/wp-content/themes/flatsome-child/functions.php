@@ -104,6 +104,7 @@ require get_stylesheet_directory() . '/inc/cmidi-seo.php';
 require get_stylesheet_directory() . '/inc/cmidi-emails.php';
 require get_stylesheet_directory() . '/inc/cmidi-painel.php';
 require get_stylesheet_directory() . '/inc/cmidi-cookies.php';
+require get_stylesheet_directory() . '/inc/cmidi-analise.php';
 
 // Correção e enriquecimento dinâmico do menu (Ícones modernos e links diretos)
 add_filter('wp_get_nav_menu_items', 'cmidi_fix_menu_links', 10, 3);

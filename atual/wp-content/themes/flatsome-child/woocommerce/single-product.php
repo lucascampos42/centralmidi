@@ -60,6 +60,7 @@ while (have_posts()) : the_post();
 ?>
 
 <div class="cm-single-product-page">
+<?php cmidi_analise_musica($product); ?>
     <div class="shop-container">
         <!-- Breadcrumbs Moderno -->
         <nav class="cm-search-breadcrumb cm-product-breadcrumb" aria-label="Navegação">

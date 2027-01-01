@@ -43,3 +43,8 @@ add_action('wp_footer', function () {
     </section>
     <?php
 });
+
+// Sem anúncio no carrinho e no pagamento: ali ele só tira a pessoa da compra.
+add_filter('googlesitekit_adsense_tag_blocked', function ($bloqueado) {
+    return $bloqueado || is_cart() || is_checkout();
+});
