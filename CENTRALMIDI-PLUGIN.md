@@ -195,23 +195,9 @@ por uma página do site. A importação cria MIDIs com `publicado=0` por padrão
 | `centralmidi.php` | 68 | Bootstrap, constantes, activate/uninstall |
 | `includes/class-centralmidi-db.php` | 1.714 | Schema, upsert, consultas, referências, cache |
 | `includes/class-centralmidi-admin.php` | 1.226 | Menu, metabox, tela MIDIs, AJAX, importador |
-| `includes/class-centralmidi-migration.php` | 809 | Rotina de migração **desregistrada** |
 | `includes/class-centralmidi-frontend.php` | 242 | Helpers estáticos **órfãos** |
 | `includes/class-centralmidi-catalog.php` | 148 | Shortcode, filtros, `render_card()` |
 | `includes/class-centralmidi-artistas.php` | 391 | Catálogo A-Z, rewrites de `/artistas/` |
-
-### `CentralMidi_Migration` — desregistrada de propósito
-
-`__construct()` é vazio e o comentário no código é explícito: o menu
-`centralmidi-migracao` e os quatro `wp_ajax_*` da migração foram
-**deliberadamente deixados sem registro**. A migração terminou em 2026-09-27 e
-o meta legado (`url_demo`, `rlm`) foi purgado; reexecutar agora encontraria
-zero chaves legadas, apagaria `_centralmidi_*` em massa, e o handler de reset
-droparia as tabelas novas. Os métodos continuam no arquivo caso o catálogo
-precise ser reconstruído.
-
-A classe é instanciada em `centralmidi_init()`, mas não registra nada. Não mexa
-aqui achando que o fluxo está ativo.
 
 ### `CentralMidi_Frontend` — órfã
 
@@ -229,17 +215,14 @@ wp-content/plugins/centralmidi/
 ├── includes/
 │   ├── class-centralmidi-db.php          # Tabelas, upsert, consultas, referências
 │   ├── class-centralmidi-admin.php       # Menu, metabox, tela MIDIs, AJAX, importador
-│   ├── class-centralmidi-migration.php   # Migração legada (DESREGISTRADA)
 │   ├── class-centralmidi-frontend.php    # Helpers estáticos (ÓRFÃ)
 │   ├── class-centralmidi-catalog.php     # Shortcode, filtros, cards
 │   └── class-centralmidi-artistas.php    # Catálogo A-Z de /artistas/
 └── assets/
     ├── css/catalog.css                   # Catálogo público
     ├── css/admin-midis.css               # Ajustes do Tabulator
-    ├── css/admin-migration.css           # Tela de migração (inativa)
     ├── js/midis-table.js                 # Tabela + bulk + inline edit
     ├── js/admin.js                       # CRUD de artistas/gêneros
-    ├── js/migration.js                   # Tela de migração (inativa)
     └── vendor/tabulator/                 # Tabulator 6.5.2, local
 ```
 
@@ -304,9 +287,6 @@ desacoplamento, a fonte é `PENDENCIAS.md`.
    `woocommerce_is_purchasable`.
 3. **47.047 MIDIs sem classificação** (56% do catálogo) — legado sem `rlm`;
    é o complemento esperado, não erro (HISTORICO §1.5).
-4. **Assets da migração órfãos** — `admin-migration.css` e `migration.js` só
-   seriam enfileirados por `CentralMidi_Migration::enqueue()`, que não está
-   ligado a nenhum hook.
-5. **Shortcode legado `[centralmidi_catalogo]`** — registrado e sem uso desde
+4. **Shortcode legado `[centralmidi_catalogo]`** — registrado e sem uso desde
    que `/midis/` passou a usar `catalogo-midis.php`; decidir se remove ou
    apenas documenta como obsoleto.

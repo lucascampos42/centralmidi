@@ -158,7 +158,7 @@ function enqueue_child_theme_style_and_scripts() {
     $theme_uri = get_stylesheet_directory_uri();
 
     // ---- Ícones e tipografia do front-end ----
-    wp_enqueue_style( 'remixicon', 'https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css', array(), '4.3.0' );
+    wp_enqueue_style( 'remixicon', $theme_uri . '/assets/vendor/remixicon-4.3.0.css', array(), null );
     wp_enqueue_style( 'jetbrains-mono', 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap', array(), null );
 
     wp_enqueue_style('custom-modern-style', $theme_uri . '/assets/css/custom-style.css', array(), filemtime($theme_dir . '/assets/css/custom-style.css'));

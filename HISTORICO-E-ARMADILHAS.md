@@ -902,3 +902,9 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Carrossel da home (2026-12-31):** os slides ficam no conteúdo da página 14 (UX Builder), fora do repo; o
   visual está em `custom-style.css`, bloco "Carrossel da home". O shortcode `[cmidi_destaque]`, no slide 1,
   sorteia a cada visita uma música [CM] publicada e com demo. Com cache de página inteira, a música ficaria fixa.
+- **Vue e RemixIcon locais (2027-01-01):** saíram do jsDelivr para `assets/vendor/` do tema; arquivos iguais aos do
+  pacote npm. Versão no nome do arquivo: ao atualizar, trocar o nome. Do RemixIcon ficou só o `.woff2`.
+- **Migração fora do plugin (2027-01-01):** um novo run apagaria classificação e demo de todo o catálogo, porque
+  `rlm` e `url_demo` não existem mais na postmeta. O código está no git (até `8161096`) e em
+  `atual/.local-excluidos/migracao-2027-01-01/`. Antes de qualquer reuso, restaurar as duas chaves de
+  `backup/2026-09-27/metas-acf-dos-produtos.sql`, filtrando (nunca o arquivo inteiro).

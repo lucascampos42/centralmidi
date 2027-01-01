@@ -21,7 +21,6 @@ define('CENTRALMIDI_GENEROS_TABLE', 'centralmidi_generos');
 require_once CENTRALMIDI_PLUGIN_DIR . 'includes/class-centralmidi-db.php';
 require_once CENTRALMIDI_PLUGIN_DIR . 'includes/class-centralmidi-frontend.php';
 require_once CENTRALMIDI_PLUGIN_DIR . 'includes/class-centralmidi-admin.php';
-require_once CENTRALMIDI_PLUGIN_DIR . 'includes/class-centralmidi-migration.php';
 require_once CENTRALMIDI_PLUGIN_DIR . 'includes/class-centralmidi-catalog.php';
 require_once CENTRALMIDI_PLUGIN_DIR . 'includes/class-centralmidi-artistas.php';
 
@@ -41,7 +40,6 @@ register_activation_hook(__FILE__, 'centralmidi_activate');
 function centralmidi_init() {
     CentralMidi_DB::maybe_upgrade();
     new CentralMidi_Admin();
-    new CentralMidi_Migration();
     new CentralMidi_Catalog();
     new CentralMidi_Artistas();
 

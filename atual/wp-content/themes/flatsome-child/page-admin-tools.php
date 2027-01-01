@@ -732,7 +732,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
   </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.min.js"></script>
+<script src="<?php echo esc_url($painel_uri . '/vendor/vue-2.6.14.min.js'); ?>"></script>
 <script>window.cmidiPainel = <?php echo wp_json_encode(array('ajaxUrl' => $ajax_url, 'nonce' => $nonce, 'adminPostUrl' => admin_url('post.php'))); ?>;</script>
 <script src="<?php echo esc_url($painel_uri . '/js/painel.js?ver=' . filemtime($painel_dir . '/js/painel.js')); ?>"></script>
 
