@@ -17,7 +17,8 @@
 
 /* Estilos */
 .nh-generos { padding-top: 8px; }
-.nh-generos h2 { margin-bottom: 14px; font-size: 20px; }
+.nh-generos .nh-topo { align-items: center; margin-bottom: 14px; }
+.nh-generos h2 { font-size: 20px; }
 .nh-generos .nh-trilho { flex-wrap: wrap; gap: 10px; }
 .nh-generos a { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 1px solid var(--cm-border-color); border-radius: 23px; background: var(--cm-bg-card); color: var(--cm-text-primary) !important; transition: border-color .2s; }
 .nh-generos a:hover { border-color: var(--cm-accent-primary); }
@@ -43,11 +44,18 @@
 .nh .nh-abas button { min-height: 44px; margin: 0; padding: 0 18px; border: 0; border-radius: 10px; background: none; color: var(--cm-text-muted); font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .nh .nh-abas button[aria-selected=true] { background: #e0c27a; color: #14100a; }
 [data-theme=light] .nh .nh-abas button[aria-selected=true] { background: #14171f; color: #fff; }
-.nh .cm-listas { margin: 0 0 20px; }
+/* Filtros no meio, entre o título e os meses; em tela menor descem para a linha de baixo */
+.nh .cm-listas { flex: 1 1 0; flex-wrap: nowrap; justify-content: center; margin: 0; }
+.nh .cm-listas label { flex: 0 1 190px; min-width: 0; }
+.nh .cm-listas select { width: 100%; min-width: 0; margin: 0; }
+.nh-lanc .nh-topo { align-items: center; margin-bottom: 10px; }
+@media (max-width: 1279px) { .nh .cm-listas { order: 3; flex-basis: 100%; justify-content: flex-start; } }
 .nh .nh-mes { margin: 0; padding: 0; border: 0; }
-.nh-mes-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.nh-mes-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .nh-mes-topo p { margin: 0; color: var(--cm-text-muted) !important; }
 .nh-fim { display: flex; justify-content: center; gap: 12px; margin-top: 26px; }
+/* Com 3 por linha, a 28ª ficaria sozinha */
+@media (min-width: 1024px) and (max-width: 1439px) { .nh .nh-mes .cm-track-card:nth-child(28) { display: none !important; } }
 
 /* Artistas */
 .nh-art .nh-trilho { justify-content: space-between; }
@@ -67,21 +75,25 @@
   .nh-longo, .nh .nh-seta, .nh-abas .ano { display: none; }
 
   /* Grade de blocos iguais; a faixa Central MIDI logo abaixo já cobre o primeiro */
-  .nh-generos { padding-top: 0; }
-  .nh-generos h2 { margin-bottom: 10px; font-size: 18px; }
-  .nh-generos .nh-trilho { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 !important; padding: 0; overflow: visible; }
-  .nh-generos li:first-child, .nh-generos .nh-trilho:not(.tudo) li:nth-child(n+8) { display: none; }
-  .nh-generos a { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 10px; align-content: center; height: 100%; min-height: 60px; padding: 8px 12px; border-radius: 14px; }
-  .nh-generos a i { grid-row: 1 / 3; align-self: center; font-size: 22px; }
-  .nh-generos strong { font-size: 15px; line-height: 1.25; }
+  .nh.nh-generos { padding: 0 0 4px; }
+  .nh-generos .nh-topo { flex-wrap: nowrap; margin-bottom: 4px; }
+  .nh .nh-topo .cm-btn { justify-content: flex-end !important; }
+  .nh-generos h2 { font-size: 18px; }
+  .nh-generos .nh-trilho { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 !important; padding: 0; overflow: visible; }
+  .nh-generos .nh-trilho:not(.tudo) li:not(.nh-sorteado) { display: none; }
+  .nh-generos a { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 8px; align-content: center; height: 100%; min-height: 54px; padding: 6px 4px 6px 8px; border-radius: 14px; }
+  .nh-generos a i { grid-row: 1 / 3; align-self: center; font-size: 20px; }
+  .nh-generos strong { font-size: clamp(11.5px, 3.8vw, 15px); line-height: 1.25; }
   .nh-generos em { font-size: 12px; line-height: 1.3; }
-  .nh .cm-btn.nh-estilos:not([hidden]) { display: flex !important; width: 100%; margin-top: 8px; border: 0; font-size: 14px; }
+  .nh .cm-btn.nh-estilos:not([hidden]) { display: flex !important; flex: none; padding: 0 !important; border: 0; font-size: 14px !important; }
 
   /* Mesmo card, mais baixo: capa menor e etiquetas numa linha */
   .nh .cm-tracks-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
   .nh .cm-track-card.cm-musica { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) !important; gap: 8px 12px !important; height: auto !important; min-height: 0 !important; padding: 12px !important; }
   .nh .cm-track-card .cm-musica-capa { width: 56px !important; height: 56px !important; min-width: 0 !important; font-size: 22px; }
   .nh .cm-track-card .cm-musica-rodape { grid-column: 1 / -1; margin: 0 !important; padding: 0 !important; }
+  .nh .cm-track-card .cm-musica-rodape { flex-wrap: nowrap !important; gap: 8px !important; }
+  .nh .cm-track-card .cm-musica-acoes { flex: none; flex-wrap: nowrap !important; gap: 6px !important; }
   .nh .cm-track-card .cm-musica-artista { margin: 0 !important; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
   .nh .cm-track-card .cm-musica-titulo { margin: 0 0 4px !important; font-size: 16px !important; line-height: 1.25 !important; }
   .nh .cm-track-card .cm-musica-detalhes { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; margin: 0 !important; overflow: hidden; }
@@ -90,20 +102,26 @@
   .nh .cm-track-card .cm-musica-mes { display: none !important; }
 
   .nh-casa { padding: 28px 0; }
-  .nh-casa .cm-btn { padding: 0 14px; font-size: 14px; }
+  .nh-casa .nh-topo { flex-wrap: nowrap; align-items: center; }
+  .nh-casa .nh-topo p { font-size: clamp(13px, 3.7vw, 14px); }
+  .nh-casa .nh-acoes { flex: none; }
+  .nh-casa .cm-btn { padding: 0 !important; border: 0; font-size: 14px !important; }
   .nh-abas { width: 100%; }
+  .nh .cm-listas { flex-wrap: wrap; }
+  .nh .cm-listas label { flex: 1 1 140px; }
+  .nh .cm-listas label:first-child { flex-basis: 100%; }
   .nh .nh-abas button { flex: 1; padding: 0 4px; }
-  .nh .nh-filtrar { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 14px; border: 1px solid var(--cm-border-color); border-radius: 12px; background: none; color: var(--cm-text-primary); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .nh .nh-filtrar { display: flex !important; align-items: center; justify-content: center; gap: 8px; order: 2; width: 100%; min-height: 44px; margin: 0; border: 1px solid var(--cm-border-color); border-radius: 12px; background: none; color: var(--cm-text-primary); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
   .nh .nh-filtrar[aria-expanded=false] + .cm-listas { display: none; }
   .nh .nh-mes-topo .cm-btn { padding: 0 14px; font-size: 14px; }
-  .nh .nh-mes:not(.tudo) .cm-track-card:nth-child(n+9) { display: none !important; }
+  .nh .nh-mes:not(.tudo) .cm-track-card:nth-child(n+15) { display: none !important; }
   .nh-fim { flex-direction: column; gap: 8px; margin-top: 16px; }
   .nh .nh-mes:not(.tudo) .cm-btn.nh-mais { display: flex !important; background: var(--cm-accent-primary) !important; color: var(--cm-text-inverse) !important; }
   .nh-fim a.cm-btn { border: 0; }
 
   .nh-art { padding-bottom: 0; }
   .nh-art .nh-topo { flex-wrap: nowrap; align-items: center; }
-  .nh-art .nh-topo .cm-btn { flex: none; padding: 0; border: 0; font-size: 14px; }
+  .nh-art .nh-topo .cm-btn { flex: none; padding: 0 !important; border: 0; font-size: 14px !important; }
   .nh-art .nh-trilho { justify-content: flex-start; }
   .nh-art li { width: 92px; }
   .nh-art img { width: 84px; height: 84px; margin-bottom: 8px; }
@@ -124,4 +142,10 @@
   .cm-inst .cm-inst-chave { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; text-align: left !important; }
   .cm-inst .cm-inst-chave span { flex: 1 !important; min-width: 0 !important; margin: 0 !important; font-size: 14px !important; }
   .cm-inst .cm-inst-chave button { flex: none !important; width: auto !important; padding: 0 14px !important; }
+}
+
+@media (max-width: 385px) {
+  html body .nh .cm-musica .cm-musica-acoes > * { padding: 0 9px; font-size: 13px !important; }
+  html body .nh .cm-musica .cm-musica-acoes i { display: none !important; }
+  html body .nh .cm-musica .cm-musica-preco, html body .nh .cm-musica .cm-musica-preco .amount { font-size: 17px !important; }
 }

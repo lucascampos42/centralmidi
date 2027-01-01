@@ -20,7 +20,7 @@
     else if (botao.matches('.nh-mais')) botao.closest('.nh-mes').classList.add('tudo');
     else if (botao.matches('.nh-filtrar')) botao.setAttribute('aria-expanded', botao.getAttribute('aria-expanded') === 'false');
     else if (botao.matches('.nh-estilos')) {
-      botao.previousElementSibling.classList.add('tudo');
+      botao.closest('.nh').querySelector('.nh-trilho').classList.add('tudo');
       botao.hidden = true;
     } else if (botao.matches('.nh-seta')) {
       const faixa = botao.closest('.nh').querySelector('.nh-cards');

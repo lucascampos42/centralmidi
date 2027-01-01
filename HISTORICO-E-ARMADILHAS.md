@@ -933,3 +933,6 @@ demo está em uso, comparar com `BINARY demo_audio`.
   construtor é `dark` e força texto branco: as cores do miolo precisam de `!important`. A faixa sorteia entre 300 [CM]
   guardadas por 6 h no transient `cmidi_home_casa`. A segunda newsletter saiu do conteúdo da página 14. Para voltar:
   `~/backup-centralmidi/codigo-antes-2027-01-01-home-nova/` no servidor (código e `home-14-conteudo.txt`).
+  Ajustes no mesmo dia: 28 músicas por mês (27 com 3 por linha, 14 no celular), 4 estilos sorteados no celular, filtros na
+  linha do título a partir de 1280px e newsletter em faixa escura com a pauta animada (`custom-style.css`). O `.cm-btn` do
+  `style.css` usa `!important` em tudo: para mudar tamanho ou recuo dentro de `.nh`, só com `!important` também.

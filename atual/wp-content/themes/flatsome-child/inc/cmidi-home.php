@@ -43,26 +43,29 @@ function cmidi_home_estilos() {
         'FORRO'               => array('Forró', '', 'ri-fire-line'),
         'POP E ROCK'          => array('Pop e rock', '', 'ri-disc-line'),
         'MUSICA DO SUL'       => array('Música do Sul', '', 'ri-compass-3-line'),
-        'AXE/SAMBA/PAGODE'    => array('Axé, samba e pagode', '', 'ri-sun-line'),
+        'AXE/SAMBA/PAGODE'    => array('Axé, samba e pagode', 'Axé e pagode', 'ri-sun-line'),
         'POT POURRI MAIORES'  => array('Pot-pourri maiores', '', 'ri-play-list-line'),
         'POT POURRI MENORES'  => array('Pot-pourri menores', '', 'ri-play-list-line'),
     );
     $termos = get_terms(array('taxonomy' => 'genero_musical', 'name' => array_keys($estilos)));
     $termos = is_wp_error($termos) ? array() : array_column($termos, null, 'name');
+    // No celular aparecem 4, sorteados a cada visita; a faixa logo abaixo já é da Central MIDI.
+    $sorteio = array_values(array_diff(array_keys($termos), array('VERSAO CENTRAL MIDI', 'POT POURRI MAIORES', 'POT POURRI MENORES')));
+    shuffle($sorteio);
+    $sorteio = array_slice($sorteio, 0, 4);
     ?>
     <div class="nh nh-generos">
-        <h2>Encontre pelo estilo</h2>
+        <div class="nh-topo"><h2>Encontre pelo estilo</h2><button type="button" class="cm-btn nh-estilos">Ver todos</button></div>
         <ul class="nh-trilho">
             <?php foreach ($estilos as $nome => list($titulo, $curto, $icone)) :
                 if (empty($termos[$nome])) continue; ?>
-                <li><a href="<?php echo esc_url(get_term_link($termos[$nome])); ?>">
+                <li<?php echo in_array($nome, $sorteio, true) ? ' class="nh-sorteado"' : ''; ?>><a href="<?php echo esc_url(get_term_link($termos[$nome])); ?>">
                     <i class="<?php echo esc_attr($icone); ?>" aria-hidden="true"></i>
                     <strong><?php if ($curto) : ?><span class="nh-longo"><?php echo esc_html($titulo); ?></span><span class="nh-curto"><?php echo esc_html($curto); ?></span><?php else : echo esc_html($titulo); endif; ?></strong>
                     <em><?php echo esc_html(number_format_i18n($termos[$nome]->count)); ?><span class="nh-curto"> MIDIs</span></em>
                 </a></li>
             <?php endforeach; ?>
         </ul>
-        <button type="button" class="cm-btn nh-estilos">Ver todos os estilos</button>
     </div>
     <?php
 }
@@ -87,7 +90,7 @@ function cmidi_home_faixa_casa(array $ids, array $midis) {
     ?>
     <div class="nh nh-casa">
         <div class="nh-topo">
-            <div><h2>Versões Central MIDI</h2><p>Arranjos produzidos pela nossa equipe.</p></div>
+            <div><h2>Versões Central MIDI</h2><p>Arranjos da nossa equipe.</p></div>
             <div class="nh-acoes">
                 <?php if ($genero) : ?><a class="cm-btn" href="<?php echo esc_url(get_term_link($genero)); ?>">Ver todas</a><?php endif; ?>
                 <button type="button" class="nh-seta" data-lado="-1" aria-label="Músicas anteriores"><i class="ri-arrow-left-s-line" aria-hidden="true"></i></button>
@@ -99,7 +102,7 @@ function cmidi_home_faixa_casa(array $ids, array $midis) {
     <?php
 }
 
-/** Os três meses mais novos da loja, com até 24 músicas cada. */
+/** Os três meses mais novos da loja, com até 28 músicas cada (7 linhas de 4). */
 function cmidi_home_meses() {
     $ano      = (int) date('Y');
     $do_banco = CentralMidi_DB::get_meses_por_ano($ano);
@@ -107,7 +110,7 @@ function cmidi_home_meses() {
     for ($i = 0; $i < 3; $i++) {
         $total = $ano * 12 + (int) date('n') - 1 - $i;
         list($m, $a) = isset($do_banco[$i]) ? array((int) $do_banco[$i], $ano) : array($total % 12 + 1, intdiv($total, 12));
-        $ids = CentralMidi_DB::get_midis_by_month($m, $a, 24);
+        $ids = CentralMidi_DB::get_midis_by_month($m, $a, 28);
         if ($ids) {
             $meses[] = array('mes' => $m, 'ano' => $a, 'nome' => CentralMidi_DB::mes_nome($m), 'total' => CentralMidi_DB::count_by_month($m, $a), 'ids' => $ids);
         }
@@ -121,14 +124,14 @@ function cmidi_home_lancamentos(array $meses, array $midis) {
     <div class="nh nh-lanc">
         <div class="nh-topo">
             <div><h2>Lançamentos</h2><p>Escolha o mês para ver as novidades.</p></div>
+            <button type="button" class="nh-filtrar" aria-expanded="false"><i class="ri-equalizer-line" aria-hidden="true"></i> Filtrar e ordenar</button>
+            <?php cmidi_barra_listas(true); ?>
             <div class="nh-abas" role="tablist" aria-label="Mês de lançamento">
                 <?php foreach ($meses as $i => $m) : ?>
                     <button type="button" role="tab" id="nh-aba-<?php echo $i; ?>" aria-controls="nh-mes-<?php echo $i; ?>" aria-selected="<?php echo $i ? 'false' : 'true'; ?>" tabindex="<?php echo $i ? -1 : 0; ?>"><?php echo esc_html($m['nome']); ?> <span class="ano"><?php echo (int) $m['ano']; ?></span></button>
                 <?php endforeach; ?>
             </div>
         </div>
-        <button type="button" class="nh-filtrar" aria-expanded="false"><i class="ri-equalizer-line" aria-hidden="true"></i> Filtrar e ordenar</button>
-        <?php cmidi_barra_listas(true); ?>
         <?php foreach ($meses as $i => $m) :
             $termo = get_term_by('slug', $siglas[$m['mes']] . '-' . $m['ano'], 'mes_de_lancamento');
             $url   = $termo ? get_term_link($termo) : add_query_arg('mes', sprintf('%d%02d', $m['ano'], $m['mes']), home_url('/midis/')); ?>
@@ -139,7 +142,7 @@ function cmidi_home_lancamentos(array $meses, array $midis) {
                 </div>
                 <div class="cm-tracks-grid"><?php cmidi_home_cards($m['ids'], $midis); ?></div>
                 <div class="nh-fim">
-                    <?php if (count($m['ids']) > 8) : ?><button type="button" class="cm-btn nh-mais">Mostrar mais</button><?php endif; ?>
+                    <?php if (count($m['ids']) > 14) : ?><button type="button" class="cm-btn nh-mais">Mostrar mais</button><?php endif; ?>
                     <a href="<?php echo esc_url($url); ?>" class="cm-btn">Ver todos de <?php echo esc_html($m['nome']); ?> (<?php echo (int) $m['total']; ?>) <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
                 </div>
             </section>

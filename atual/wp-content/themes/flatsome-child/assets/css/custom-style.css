@@ -3252,10 +3252,25 @@ html body .cm-inst {
 
 /* Newsletter: faixa da home e janela do topo. */
 html body .cm-inst.cm-inst-news {
-  & .section-bg { background-color: var(--cm-bg-body); }
-  & .cm-news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(28px, 5vw, 72px); align-items: center; padding: clamp(22px, 3vw, 40px); border: 1px solid var(--cm-accent-primary); border-radius: 20px; background: var(--cm-accent-primary-subtle); }
-  & h2 { margin-bottom: 6px; font-size: clamp(22px, 2.2vw, 28px); }
-  @media (max-width: 849px) { & .cm-news { grid-template-columns: minmax(0, 1fr); } }
+  --cm-pauta: 1600px;
+  position: relative;
+  overflow: clip;
+  padding-top: clamp(40px, 5vw, 64px) !important;
+  padding-bottom: clamp(40px, 5vw, 64px) !important;
+  & .section-bg { background-color: #0c0f17; }
+  /* A mesma pauta dos lançamentos, em dourado */
+  & .section-bg::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + var(--cm-pauta)); background: #e0c27a; -webkit-mask: var(--cm-pauta-desenho) 0 50% / var(--cm-pauta) auto repeat-x; mask: var(--cm-pauta-desenho) 0 50% / var(--cm-pauta) auto repeat-x; opacity: .22; animation: cm-pauta 70s linear infinite; }
+  & .cm-news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px clamp(28px, 5vw, 72px); align-items: center; }
+  & .cm-news h2 { margin: 0 0 8px; color: #fff; font-size: clamp(25px, 3vw, 36px); line-height: 1.15; }
+  & .cm-news p { margin: 0; color: #cbd2de; font-size: 17px; }
+  & .cm-news-form { gap: 6px; padding: 6px; border: 1px solid #5b5341; border-radius: 18px; background: #161a25; }
+  & .cm-news-form:focus-within { border-color: #e0c27a; }
+  & .cm-news-form input[type=email] { border: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0; color: #fff !important; }
+  & .cm-news-form input[type=email]::placeholder { color: #aeb6c4; }
+  & .cm-news-form button { background: #e0c27a !important; color: #17130a !important; }
+  & .cm-news-form button:hover { background: #f0dca4 !important; }
+  @media (max-width: 849px) { --cm-pauta: 1100px; & .cm-news { grid-template-columns: minmax(0, 1fr); } & .cm-news p { font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) { & .section-bg::before { animation: none; } }
 }
 html body .cm-news-form {
   display: flex; flex-wrap: wrap; gap: 10px; margin: 0;
