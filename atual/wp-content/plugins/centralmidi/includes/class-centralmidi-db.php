@@ -865,22 +865,25 @@ class CentralMidi_DB {
     }
 
     /**
-     * Get product IDs for a specific launch month/year (up to $limit), newest first.
+     * Get product IDs for a specific launch month/year (up to $limit): até $da_casa versões [CM] primeiro,
+     * depois as outras; cada grupo, newest first. As [CM] que sobram só entram se faltar música.
      * Deterministic ordering (no RAND()) so pages are stable and cacheable.
      */
-    public static function get_midis_by_month($month, $ano = 0, $limit = 30) {
+    public static function get_midis_by_month($month, $ano = 0, $limit = 30, $da_casa = 12) {
         global $wpdb;
         $table_name = self::table_name();
         if (!$ano) {
             $ano = (int) date('Y');
         }
         $sql = $wpdb->prepare(
-            "SELECT product_id FROM {$table_name} WHERE mes_lancamento = %d AND ano_lancamento = %d AND publicado = 1 AND product_id IN (SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish') ORDER BY created_at DESC, product_id DESC LIMIT %d",
+            "SELECT m.product_id, p.post_title LIKE '%%[CM]%%' AS da_casa FROM {$table_name} m JOIN {$wpdb->posts} p ON p.ID = m.product_id AND p.post_status = 'publish' WHERE m.mes_lancamento = %d AND m.ano_lancamento = %d AND m.publicado = 1 ORDER BY m.created_at DESC, m.product_id DESC",
             absint($month),
-            absint($ano),
-            absint($limit)
+            absint($ano)
         );
-        return array_map('intval', $wpdb->get_col($sql));
+        $ids    = array_map('intval', wp_list_pluck($wpdb->get_results($sql), 'da_casa', 'product_id'));
+        $casa   = array_keys($ids, 1, true);
+        $outras = array_keys($ids, 0, true);
+        return array_slice(array_merge(array_slice($casa, 0, $da_casa), $outras, array_slice($casa, $da_casa)), 0, absint($limit));
     }
 
     /**

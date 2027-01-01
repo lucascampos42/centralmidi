@@ -919,3 +919,5 @@ demo está em uso, comparar com `BINARY demo_audio`.
   vêm das tabelas do plugin, não das taxonomias.
 - **Cópia de preço (2027-01-01):** `cmidi_copiar_preco()` é o único ponto que grava `wp_wc_product_meta_lookup`, e cria
   a linha quando falta. Música lançada pelo painel nascia sem ela (163 acertadas) e caía no fim da ordem por preço.
+- **[CM] primeiro na home (2027-01-01):** `get_midis_by_month()` traz até 12 versões [CM] e depois as outras, 24 por
+  mês. O limite existe porque um mês com 24 [CM] ou mais mostraria só elas.
