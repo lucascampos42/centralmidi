@@ -921,3 +921,10 @@ demo está em uso, comparar com `BINARY demo_audio`.
   a linha quando falta. Música lançada pelo painel nascia sem ela (163 acertadas) e caía no fim da ordem por preço.
 - **[CM] primeiro na home (2027-01-01):** `get_midis_by_month()` traz até 12 versões [CM] e depois as outras, 24 por
   mês. O limite existe porque um mês com 24 [CM] ou mais mostraria só elas.
+- **Nomes padronizados (2027-01-01):** intérprete em maiúsculo e `#RLM/#L/#M` em 77.347 títulos, direto em `wp_posts`;
+  links e datas não mudaram. Os nomes antigos estão no servidor, em
+  `~/backup-centralmidi/nomes-antes-maiusculas-2027-01-01.json` (ID => nome). 39 títulos não têm a barra.
+- **Nome final em Lançamentos (2027-01-01):** `cmidi_lanc_titulo()` monta o nome da loja, na tela e ao publicar.
+- **Gênero em lote por artista (2027-01-01):** aba Produtos, só no computador. O gênero mora em dois lugares, a
+  taxonomia e `genero_id` na tabela do plugin: `cmidi_gravar_genero()` grava os dois. Um gênero novo precisa existir
+  nos dois (MUSICA JAPONESA só estava na taxonomia). As 5 últimas trocas ficam em `cmidi_genero_lote_<hora>`.

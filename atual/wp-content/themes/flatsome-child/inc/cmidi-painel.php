@@ -1182,6 +1182,7 @@ function cm_admin_lancamentos_ajax() {
             'deduced_artist' => $d['artista'],
             'deduced_title'  => $salvo['deduced_title'] ?? $d['musica'],
             'rlm'            => $salvo['rlm'] ?? $d['classificacao'],
+            'nome_final'     => cmidi_lanc_nome_final($salvo + array('deduced_title' => $d['musica'], 'rlm' => $d['classificacao']), $term),
             'genre_id'       => $salvo['genre_id'] ?? '',
             'price'          => $salvo['price'] ?? '20.00',
             'pronta'         => $term && !empty($salvo['pronta']),
@@ -1316,7 +1317,25 @@ function cm_admin_salvar_lancamento_ajax() {
         wp_send_json_error('Escolha o artista e a música antes de marcar como pronta.');
     }
     update_option($chave, $dados, false);
-    wp_send_json_success(array('pronta' => !empty($dados['pronta']), 'por' => $dados['por']));
+    $nome_final = cmidi_lanc_nome_final($dados, $dados['artist_id'] ? get_term($dados['artist_id'], 'product_cat') : null);
+    wp_send_json_success(array('pronta' => !empty($dados['pronta']), 'por' => $dados['por'], 'nome_final' => $nome_final));
+}
+
+/** Nome da música no padrão da loja: "Música#RLM V.2 [pro]". */
+function cmidi_lanc_titulo($dados) {
+    $titulo = $dados['deduced_title'];
+    if (empty($dados['rlm'])) {
+        return $titulo;
+    }
+    // Quem cadastra às vezes já digita o código no nome; sem isto sairia "#M#M".
+    $titulo = preg_replace('/\s*#(?:RLM|L|M)(?![a-z0-9])/i', '#' . $dados['rlm'], $titulo, 1, $ja_tem);
+    return $ja_tem ? $titulo : preg_replace('/(?=(?: v[ .-]*\d+)?(?: ?\[[^\]}]*[\]}])*$)/i', '#' . $dados['rlm'], $titulo, 1);
+}
+
+/** O nome completo que vai para a loja, para conferir antes de publicar. Vazio enquanto falta artista ou música. */
+function cmidi_lanc_nome_final($dados, $term) {
+    return $term instanceof WP_Term && $dados['deduced_title'] !== ''
+        ? html_entity_decode($term->name . '/' . cmidi_lanc_titulo($dados), ENT_QUOTES, 'UTF-8') : '';
 }
 
 /** Coloca na loja uma demo marcada como pronta, com o que está salvo no servidor. */
@@ -1328,17 +1347,8 @@ function cm_admin_publicar_lancamento_ajax() {
     if (!$dados || empty($dados['pronta']) || !preg_match('#^/demos/(0[1-9]|1[0-2])(20\d{2})/[^/]+$#', $path, $m)) {
         wp_send_json_error('Esta música não está mais marcada como pronta.');
     }
-    // Padrão da loja: "Música#RLM V.2 [pro]".
-    $titulo = $dados['deduced_title'];
-    if (!empty($dados['rlm'])) {
-        // Quem cadastra às vezes já digita o código no nome; sem isto sairia "#M#M".
-        $titulo = preg_replace('/\s*#(?:RLM|L|M)(?![a-z0-9])/i', '#' . $dados['rlm'], $titulo, 1, $ja_tem);
-        if (!$ja_tem) {
-            $titulo = preg_replace('/(?=(?: v[ .-]*\d+)?(?: ?\[[^\]}]*[\]}])*$)/i', '#' . $dados['rlm'], $titulo, 1);
-        }
-    }
     $_POST = array_merge($_POST, wp_slash(array(
-        'title'     => $titulo,
+        'title'     => cmidi_lanc_titulo($dados),
         'artist_id' => $dados['artist_id'],
         'genre_id'  => (int) ($dados['genre_id'] ?? 0),
         'mes_id'    => (int) $m[1] . ':' . $m[2],
@@ -1539,4 +1549,150 @@ function cm_admin_precos_ajax() {
     }
     WC_Cache_Helper::get_transient_version('product', true);
     wp_send_json_success(array('total' => count(array_merge(...array_values($gravar)))));
+}
+
+/**
+ * GÊNERO EM LOTE: troca o gênero das músicas do artista que está no filtro da aba Produtos.
+ * Cada troca guarda os gêneros antigos em `cmidi_genero_lote_<hora>` (as 5 últimas), para desfazer.
+ */
+
+/** Gêneros que são tipo de produto, e não estilo: vêm desmarcados. */
+const CMIDI_GENEROS_ESPECIAIS = array('VERSAO CENTRAL MIDI', 'MIDIS PROFISSIONAIS', '*PROMOCAO*', 'POT POURRI MAIORES', 'POT POURRI MENORES');
+
+/** Gênero atual das músicas da lista: id => "id na tabela do plugin|ids dos termos". */
+function cmidi_generos_da_lista() {
+    global $wpdb;
+    list($join, $where) = cmidi_filtro_da_lista();
+    $linhas = $wpdb->get_results("SELECT p.ID, CONCAT(COALESCE(MAX(cm_g.genero_id), 0), '|', COALESCE(GROUP_CONCAT(DISTINCT x.term_id ORDER BY x.term_id), '')) AS genero
+        FROM {$wpdb->posts} p $join
+        LEFT JOIN " . CentralMidi_DB::table_name() . " cm_g ON cm_g.product_id = p.ID
+        LEFT JOIN ({$wpdb->term_relationships} r JOIN {$wpdb->term_taxonomy} x ON x.term_taxonomy_id = r.term_taxonomy_id AND x.taxonomy = 'genero_musical') ON r.object_id = p.ID
+        WHERE $where GROUP BY p.ID");
+    return wp_list_pluck($linhas, 'genero', 'ID');
+}
+
+/** "3|195293" => 195293; música sem gênero => 0. */
+function cmidi_termo_do_genero($genero) {
+    return (int) explode('|', $genero)[1];
+}
+
+/** Grava nos dois lugares em que o gênero mora: a taxonomia e a tabela do plugin. */
+function cmidi_gravar_genero(array $ids, $genero) {
+    global $wpdb;
+    list($da_tabela, $termos) = explode('|', $genero);
+    $em     = implode(',', array_map('intval', $ids));
+    $termos = implode(',', array_map('intval', explode(',', $termos)));
+    $ok = array(
+        $wpdb->query("DELETE r FROM {$wpdb->term_relationships} r JOIN {$wpdb->term_taxonomy} x ON x.term_taxonomy_id = r.term_taxonomy_id AND x.taxonomy = 'genero_musical' WHERE r.object_id IN ($em)"),
+        $wpdb->query("INSERT INTO {$wpdb->term_relationships} (object_id, term_taxonomy_id) SELECT p.ID, x.term_taxonomy_id FROM {$wpdb->posts} p JOIN {$wpdb->term_taxonomy} x ON x.taxonomy = 'genero_musical' AND x.term_id IN ($termos) WHERE p.ID IN ($em)"),
+        $wpdb->query($wpdb->prepare('UPDATE ' . CentralMidi_DB::table_name() . " SET genero_id = NULLIF(%d, 0) WHERE product_id IN ($em)", $da_tabela)),
+    );
+    if (in_array(false, $ok, true)) {
+        throw new RuntimeException($wpdb->last_error);
+    }
+}
+
+function cmidi_genero_lotes() {
+    global $wpdb;
+    return $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'cmidi\_genero\_lote\_%' ORDER BY option_name DESC");
+}
+
+add_action('wp_ajax_cm_admin_generos', 'cm_admin_generos_ajax');
+function cm_admin_generos_ajax() {
+    cmidi_painel_verificar();
+    global $wpdb;
+    $fazer   = sanitize_key($_POST['fazer'] ?? '');
+    $artista = get_term(absint($_POST['filtro_artista'] ?? 0), 'product_cat');
+    $artista = $artista instanceof WP_Term ? html_entity_decode($artista->name, ENT_QUOTES, 'UTF-8') : '';
+
+    if ($fazer === 'contar') {
+        $itens = array();
+        foreach (array_count_values(array_map('cmidi_termo_do_genero', $artista === '' ? array() : cmidi_generos_da_lista())) as $id => $total) {
+            $termo   = $id ? get_term($id, 'genero_musical') : null;
+            $nome    = $termo instanceof WP_Term ? html_entity_decode($termo->name, ENT_QUOTES, 'UTF-8') : 'Sem gênero';
+            $itens[] = array('id' => $id, 'nome' => $nome, 'total' => $total, 'marcado' => !in_array($nome, CMIDI_GENEROS_ESPECIAIS, true));
+        }
+        usort($itens, function ($a, $b) { return $b['total'] - $a['total']; });
+        $nome = cmidi_genero_lotes()[0] ?? '';
+        $lote = $nome ? get_option($nome) : null;
+        wp_send_json_success(array(
+            'itens'  => $itens,
+            'ultimo' => $lote ? array('lote' => $nome, 'artista' => $lote['artista'], 'para' => $lote['para'], 'total' => $lote['total'], 'quando' => wp_date('d/m/Y H:i', $lote['quando'])) : null,
+        ));
+    }
+
+    // Duas trocas ao mesmo tempo guardariam gêneros antigos errados.
+    if (!$wpdb->get_var("SELECT GET_LOCK('cmidi_genero_lote', 5)")) {
+        wp_send_json_error('Outra troca de gênero está em andamento. Tente de novo em instantes.');
+    }
+
+    $gravar = array();
+    $apagar = array();
+    $novo_lote = null;
+    if ($fazer === 'trocar') {
+        $para   = get_term(absint($_POST['para'] ?? 0), 'genero_musical');
+        $tabela = $para instanceof WP_Term ? CentralMidi_DB::get_genero_by_nome($para->name) : null;
+        if ($artista === '' || !$tabela) {
+            wp_send_json_error('Escolha o artista e o gênero novo.');
+        }
+        $de    = array_map('intval', explode(',', (string) ($_POST['de'] ?? '')));
+        $antes = array();
+        $total = 0;
+        foreach (cmidi_generos_da_lista() as $id => $genero) {
+            $atual = cmidi_termo_do_genero($genero);
+            if ($atual !== $para->term_id && in_array($atual, $de, true)) {
+                $antes[$genero][] = (int) $id;
+                $total++;
+            }
+        }
+        if (!$total || $total !== (int) ($_POST['esperado'] ?? 0)) {
+            wp_send_json_error('A lista mudou desde a contagem. Nada foi alterado: confira o número e tente de novo.');
+        }
+        $novo          = (int) $tabela->id . '|' . $para->term_id;
+        $gravar[$novo] = array_merge(...array_values($antes));
+        $novo_lote     = array('novo' => $novo, 'para' => $para->name, 'artista' => $artista, 'quando' => time(), 'total' => $total, 'antes' => $antes);
+        $apagar        = array_slice(cmidi_genero_lotes(), 4);
+    } elseif ($fazer === 'desfazer') {
+        $nome = cmidi_genero_lotes()[0] ?? '';
+        if (!$nome || $nome !== ($_POST['lote'] ?? '')) {
+            wp_send_json_error('Essa troca já foi desfeita ou há outra mais nova. Recarregue a página.');
+        }
+        $lote = get_option($nome);
+        foreach ($lote['antes'] as $genero => $ids) {
+            // Quem foi ajustada depois da troca fica como está.
+            $iguais = $wpdb->get_col($wpdb->prepare("SELECT r.object_id FROM {$wpdb->term_relationships} r JOIN {$wpdb->term_taxonomy} x ON x.term_taxonomy_id = r.term_taxonomy_id AND x.taxonomy = 'genero_musical'
+                WHERE r.object_id IN (" . implode(',', array_map('intval', $ids)) . ') GROUP BY r.object_id HAVING GROUP_CONCAT(x.term_id) = %s', cmidi_termo_do_genero($lote['novo'])));
+            if ($iguais) {
+                $gravar[$genero] = $iguais;
+            }
+        }
+        $apagar = array($nome);
+    } else {
+        wp_send_json_error('Pedido inválido.');
+    }
+
+    // Ou muda tudo, ou não muda nada.
+    $wpdb->query('START TRANSACTION');
+    try {
+        if ($novo_lote && !add_option('cmidi_genero_lote_' . sprintf('%.4F', microtime(true)), $novo_lote, '', false)) {
+            throw new RuntimeException('Não guardou os gêneros antigos.');
+        }
+        foreach ($gravar as $genero => $ids) {
+            cmidi_gravar_genero($ids, $genero);
+        }
+        array_map('delete_option', $apagar);
+        if ($wpdb->query('COMMIT') === false) {
+            throw new RuntimeException($wpdb->last_error);
+        }
+    } catch (Throwable $erro) {
+        $wpdb->query('ROLLBACK');
+        error_log('Gênero em lote: ' . $erro->getMessage());
+        wp_send_json_error('Não deu certo e nenhum gênero foi alterado. Tente de novo.');
+    }
+    $mudadas = array_merge(array(), ...array_values($gravar));
+    clean_object_term_cache($mudadas, 'product');
+    wp_update_term_count_now($wpdb->get_col("SELECT term_taxonomy_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = 'genero_musical'"), 'genero_musical');
+    CentralMidi_DB::flush_midi_cache();
+    delete_transient('midis_por_genero_html_v2');
+    wp_send_json_success(array('total' => count($mudadas)));
 }

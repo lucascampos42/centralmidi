@@ -108,6 +108,9 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           <button type="button" class="button so-largo" :aria-expanded="String(precos.aberto)" @click="abrirPrecos">
             <i class="ri-price-tag-3-line" aria-hidden="true"></i> Preço em lote
           </button>
+          <button type="button" class="button so-largo" :aria-expanded="String(generos.aberto)" @click="abrirGeneros">
+            <i class="ri-disc-line" aria-hidden="true"></i> Gênero do artista
+          </button>
           <button type="button" @click="checkDuplicates" class="button" :disabled="isCheckingDupes">
             <i class="ri-file-copy-line" aria-hidden="true"></i> {{ isCheckingDupes ? 'Verificando...' : 'Duplicidades' }}
           </button>
@@ -129,6 +132,28 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
           <p>Vale para todas as músicas da lista abaixo, em todas as páginas. Escolha quais com os filtros acima.</p>
           <p v-if="precos.ultimo">Última troca: {{ num(precos.ultimo.total) }} {{ precos.ultimo.total === 1 ? 'música' : 'músicas' }} para R${{ precos.ultimo.novo }}, em {{ precos.ultimo.quando }}.
             <button type="button" class="button button-sm" :disabled="precos.ocupado" @click="desfazerPrecos">Desfazer</button></p>
+        </form>
+
+        <form v-if="generos.aberto" class="lote-preco so-largo" @submit.prevent="trocarGeneros">
+          <p v-if="!filters.filtro_artista">Escolha um artista no filtro acima para ver os gêneros das músicas dele.</p>
+          <template v-else>
+            <fieldset class="lote-generos">
+              <legend>Trocar as músicas que estão em</legend>
+              <label v-for="g in generos.itens" :key="g.id"><input type="checkbox" v-model="g.marcado"> {{ g.nome }} <em>{{ num(g.total) }}</em></label>
+              <button v-if="generos.itens.some(g => !g.marcado)" type="button" class="button button-sm" @click="generos.itens.forEach(g => { g.marcado = true; })">Marcar todos</button>
+            </fieldset>
+            <label>Gênero novo
+              <select v-model="generos.para" required>
+                <option value="" disabled>Escolha</option>
+                <option v-for="t in taxonomies.genero_musical" :key="t.id" :value="t.id">{{ t.name }}</option>
+              </select>
+            </label>
+            <button type="submit" class="button primary" :disabled="!generoAlvo || generos.ocupado || isLoading">{{ generos.ocupado ? 'Trocando...' : generoAlvo ? 'Trocar ' + num(generoAlvo) + (generoAlvo === 1 ? ' música' : ' músicas') : 'Trocar' }}</button>
+            <button type="button" class="button quieto" @click="generos.aberto = false">Fechar</button>
+            <p>Versão Central MIDI, Midis Profissionais, Promoção e Pot Pourri vêm desmarcados: quem troca tira a música dessas listas da loja. Depois, cada música pode ser ajustada na tabela abaixo.</p>
+          </template>
+          <p v-if="generos.ultimo">Última troca: {{ num(generos.ultimo.total) }} {{ generos.ultimo.total === 1 ? 'música' : 'músicas' }} de {{ generos.ultimo.artista }} para {{ generos.ultimo.para }}, em {{ generos.ultimo.quando }}.
+            <button type="button" class="button button-sm" :disabled="generos.ocupado" @click="desfazerGeneros">Desfazer</button></p>
         </form>
 
         <?php ob_start(); // A mesma tabela serve à guia Lançamentos. ?>
@@ -568,7 +593,7 @@ $painel_uri = get_stylesheet_directory_uri() . '/assets';
                   </div>
                   <button v-if="!o.artist_id && (o.artist_busca || o.deduced_artist)" type="button" class="novo-artista" :disabled="o.isCreating" @click="criarArtista(o)">Cadastrar {{ (o.artist_busca || o.deduced_artist).toUpperCase() }}</button>
                 </td>
-                <td><input type="text" v-model="o.deduced_title" aria-label="Música" :disabled="o.isCreating" @change="salvarLanc(o, 'deduced_title')"></td>
+                <td><input type="text" v-model="o.deduced_title" aria-label="Música" :disabled="o.isCreating" @change="salvarLanc(o, 'deduced_title')"><small v-if="o.nome_final" class="nome-final">Na loja: {{ o.nome_final }}</small></td>
                 <td>
                   <select v-model="o.genre_id" aria-label="Gênero" :disabled="o.isCreating" @change="salvarLanc(o, 'genre_id')">
                     <option value="">Gênero</option>

@@ -70,6 +70,7 @@ const painel = Vue.createApp({
     emails: { itens: [], aberto: '', aparencia: {}, rascunho: {}, original: '', assunto: '', html: '', erro: '', erroPrevia: '', teste: '', montando: false, salvando: false, testando: false },
     pedidos: { itens: [], total: 0, paginas: 1, pagina: 1, filtro: '', busca: '', carregando: false, erro: '' },
     precos: { aberto: false, itens: [], de: '', para: '', ultimo: null, ocupado: false },
+    generos: { aberto: false, artista: '', itens: [], para: '', ultimo: null, ocupado: false },
     demoAudit: null,
     isAuditingDemos: false,
     isSwappingPairs: false,
@@ -136,6 +137,13 @@ const painel = Vue.createApp({
       const { itens, de, para } = this.precos;
       if (!(Number(para) >= 1)) return 0;
       return itens.reduce((n, i) => n + ((!de || i.valor === de) && i.valor !== Number(para).toFixed(2) ? i.total : 0), 0);
+    },
+    // Gêneros marcados que vão mudar; o que já é o gênero novo não conta.
+    generosDe() {
+      return this.generos.para ? this.generos.itens.filter(g => g.marcado && g.id !== Number(this.generos.para)) : [];
+    },
+    generoAlvo() {
+      return this.generosDe.reduce((n, g) => n + g.total, 0);
     },
     telaLoja() {
       return this.activeTab === 'lancamentos' && this.lanc.filtro === 'loja';
@@ -310,7 +318,7 @@ const painel = Vue.createApp({
       else this.aplicarRota();
     });
     this.init();
-    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando || this.emailMudou || this.precos.ocupado) e.preventDefault(); });
+    addEventListener('beforeunload', (e) => { if (this.lanc.enviando || this.lanc.publicando || this.emailMudou || this.precos.ocupado || this.generos.ocupado) e.preventDefault(); });
     // Mostra o que foi feito em outro computador.
     setInterval(() => {
       const l = this.lanc;
@@ -571,6 +579,7 @@ const painel = Vue.createApp({
       }
       this.isLoading = false;
       if (!daLoja && this.precos.aberto) this.contarPrecos();
+      if (!daLoja && this.generos.aberto) this.contarGeneros();
     },
     async saveProduct(p, field) {
       p.isSaving = true;
@@ -716,6 +725,7 @@ const painel = Vue.createApp({
     },
     abrirPrecos() {
       this.precos.aberto = !this.precos.aberto;
+      this.generos.aberto = false;
       if (this.precos.aberto) this.contarPrecos();
     },
     async contarPrecos() {
@@ -751,6 +761,52 @@ const painel = Vue.createApp({
         this.showToast(e.message, 'error');
       } finally {
         this.precos.ocupado = false;
+        this.loadProducts(this.currentPage);
+      }
+    },
+    abrirGeneros() {
+      this.generos.aberto = !this.generos.aberto;
+      this.precos.aberto = false;
+      if (this.generos.aberto) this.contarGeneros();
+    },
+    async contarGeneros() {
+      const gen = this.generos;
+      const vez = this.vezGeneros = (this.vezGeneros || 0) + 1;
+      const artista = this.filters.filtro_artista;
+      // Mudar de página ou filtro não desfaz o que a pessoa marcou para o mesmo artista.
+      const marcas = new Map(gen.artista === artista ? gen.itens.map(g => [g.id, g.marcado]) : []);
+      if (gen.artista !== artista) Object.assign(gen, { artista, itens: [], para: '' });
+      try {
+        const d = await this.chamarEmails('cm_admin_generos', { ...this.filters, fazer: 'contar' });
+        if (vez !== this.vezGeneros) return; // a lista já mudou
+        gen.ultimo = d.ultimo;
+        gen.itens = d.itens.map(g => ({ ...g, marcado: marcas.get(g.id) ?? g.marcado }));
+      } catch (e) {
+        if (vez === this.vezGeneros) this.showToast(e.message, 'error');
+      }
+    },
+    trocarGeneros() {
+      const { para } = this.generos;
+      const novo = this.taxonomies.genero_musical.find(t => t.id === para).name;
+      const lista = this.generosDe.map(g => '• ' + g.nome + ': ' + this.num(g.total)).join('\n');
+      if (!confirm('Passar para ' + novo + ' estas músicas de ' + this.filtroArtista.artista_busca + '?\n\n' + lista)) return;
+      this.gravarGeneros({ ...this.filters, fazer: 'trocar', de: this.generosDe.map(g => g.id).join(','), para, esperado: this.generoAlvo }, 'no gênero ' + novo);
+    },
+    desfazerGeneros() {
+      const u = this.generos.ultimo;
+      if (!confirm('Devolver o gênero antigo das ' + this.num(u.total) + ' músicas de ' + u.artista + '? As que foram ajustadas depois ficam como estão.')) return;
+      this.gravarGeneros({ fazer: 'desfazer', lote: u.lote }, 'com o gênero antigo de volta');
+    },
+    async gravarGeneros(dados, feito) {
+      this.generos.ocupado = true;
+      try {
+        const { total } = await this.chamarEmails('cm_admin_generos', dados);
+        this.generos.artista = ''; // conta e marca tudo de novo
+        this.showToast(this.num(total) + (total === 1 ? ' música ' : ' músicas ') + feito);
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        this.generos.ocupado = false;
         this.loadProducts(this.currentPage);
       }
     },
@@ -1005,6 +1061,7 @@ const painel = Vue.createApp({
         if (!res || !res.success) throw new Error((res && res.data) || 'Não foi possível salvar');
         o.pronta = res.data.pronta;
         o.por = res.data.por;
+        o.nome_final = res.data.nome_final;
         if (campos.includes('price')) o.price = Number(o.price).toFixed(2);
         return true;
       } catch (e) {
