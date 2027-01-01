@@ -99,6 +99,7 @@ require get_stylesheet_directory() . '/inc/cmidi-contato.php';
 require get_stylesheet_directory() . '/inc/cmidi-newsletter.php';
 require get_stylesheet_directory() . '/inc/cmidi-destaque.php';
 require get_stylesheet_directory() . '/inc/cmidi-listas.php';
+require get_stylesheet_directory() . '/inc/cmidi-home.php';
 require get_stylesheet_directory() . '/inc/cmidi-seo.php';
 require get_stylesheet_directory() . '/inc/cmidi-emails.php';
 require get_stylesheet_directory() . '/inc/cmidi-painel.php';
@@ -166,6 +167,11 @@ function enqueue_child_theme_style_and_scripts() {
     wp_enqueue_style('centralmidi-player-style', $theme_uri . '/assets/css/player.css', array(), filemtime($theme_dir . '/assets/css/player.css'));
     if (function_exists('is_cart') && (is_cart() || is_checkout())) {
         wp_enqueue_style('cmidi-carrinho-style', $theme_uri . '/assets/css/carrinho.css', array('custom-modern-style'), filemtime($theme_dir . '/assets/css/carrinho.css'));
+    }
+
+    if (is_front_page()) {
+        wp_enqueue_style('cmidi-home-style', $theme_uri . '/assets/css/home.css', array('flatsome-style'), filemtime($theme_dir . '/assets/css/home.css'));
+        cmidi_enqueue_script('home');
     }
 
     if (function_exists('is_account_page') && is_account_page() && !is_user_logged_in()) {
@@ -253,8 +259,6 @@ add_action('wp_enqueue_scripts', function() {
     }
 }, 101);
 
-// 3. Homepage Shortcode (Destaques do Mês)
-add_shortcode('get_featured', 'query_music_featured');
 /**
  * Aqueca os caches de post, meta e termos de uma lista de produtos.
  *
@@ -272,113 +276,6 @@ function cmidi_prime_cards($product_ids) {
     foreach (array_chunk($ids, 200) as $chunk) {
         _prime_post_caches($chunk, true, true);
     }
-}
-
-function query_music_featured() {
-    $cm_db_available = class_exists('CentralMidi_DB');
-    $ano_atual = (int) date('Y');
-    $mes_atual = (int) date('n');
-    $db_meses = $cm_db_available ? CentralMidi_DB::get_meses_por_ano($ano_atual) : array();
-
-    $featured_months = array(
-        0 => array('badge' => 'Lançamentos do Mês', 'icon' => 'ri-fire-fill', 'subtitle' => 'Músicas recém-adicionadas e novidades para o seu repertório.'),
-        1 => array('badge' => 'Lançamentos do Mês Anterior', 'icon' => 'ri-sparkling-2-fill', 'subtitle' => 'Sucessos lançados no mês passado disponíveis para download.'),
-        2 => array('badge' => 'Lançamentos Recentes', 'icon' => 'ri-box-3-fill', 'subtitle' => 'Confira também as faixas lançadas há 2 meses.'),
-    );
-
-    foreach ($featured_months as $i => $config) {
-        if (isset($db_meses[$i])) {
-            $mes = (int) $db_meses[$i];
-            $ano = $ano_atual;
-        } else {
-            $total = ($ano_atual * 12) + ($mes_atual - 1) - $i;
-            $mes = ($total % 12) + 1;
-            $ano = (int) intdiv($total, 12);
-        }
-        $featured_months[$i]['mes'] = $mes;
-        $featured_months[$i]['ano'] = $ano;
-    }
-
-    $month_data = array();
-    foreach ($featured_months as $month_config) {
-        $mes_num = $month_config['mes'];
-        $ano_num = $month_config['ano'];
-        $total_mes = $cm_db_available ? CentralMidi_DB::count_by_month($mes_num, $ano_num) : 0;
-        $product_ids = $cm_db_available ? CentralMidi_DB::get_midis_by_month($mes_num, $ano_num, 24) : array();
-
-        $month_data[] = array(
-            'mes'          => $mes_num,
-            'ano'          => $ano_num,
-            'mes_nome'     => $cm_db_available ? CentralMidi_DB::mes_nome($mes_num) : '',
-            'total'        => $total_mes,
-            'product_ids'  => $product_ids,
-            'badge'        => $month_config['badge'],
-            'icon'         => $month_config['icon'],
-            'subtitle'     => $month_config['subtitle'],
-        );
-    }
-
-    $catalog_url = $cm_db_available && method_exists('CentralMidi_DB', 'catalog_url') ? CentralMidi_DB::catalog_url() : home_url('/midis/');
-
-    // Uma única chamada em lote para os 3 meses: evita N+1 nos cards.
-    $todos_os_ids = array();
-    foreach ($month_data as $release) {
-        $todos_os_ids = array_merge($todos_os_ids, $release['product_ids']);
-    }
-    cmidi_prime_cards($todos_os_ids);
-    $midi_map = $cm_db_available ? CentralMidi_DB::get_midis_by_products($todos_os_ids) : array();
-
-    ob_start();
-    ?>
-    <div class="cm-home-releases-wrapper">
-        <?php cmidi_barra_listas(true); ?>
-        <?php foreach ($month_data as $index => $release) : ?>
-            <section class="cm-month-section<?php echo ($index > 0) ? ' cm-month-section--bordered' : ''; ?>">
-                <div class="cm-section-header">
-                    <div class="cm-section-title-wrap">
-                        <span class="cm-badge"><i class="<?php echo esc_attr($release['icon']); ?>"></i> <?php echo esc_html($release['badge']); ?></span>
-                        <h2 class="cm-section-title">Lançamentos de <?php echo esc_html($release['mes_nome']); ?> <?php echo esc_html($release['ano']); ?></h2>
-                        <p class="cm-section-subtitle"><?php echo esc_html($release['subtitle']); ?></p>
-                    </div>
-
-                    <div class="cm-section-actions">
-                        <?php if (!empty($release['product_ids'])) : ?>
-                            <button type="button" class="cm-btn cm-btn-primary cm-play-monthly-playlist" title="Reproduzir todas as músicas de <?php echo esc_attr($release['mes_nome']); ?>">
-                                <i class="ri-play-list-2-fill"></i> Reproduzir Lista
-                            </button>
-                        <?php endif; ?>
-                        <?php 
-                        $meses_slug_map = array(1 => 'jan', 2 => 'fev', 3 => 'mar', 4 => 'abr', 5 => 'mai', 6 => 'jun', 7 => 'jul', 8 => 'ago', 9 => 'set', 10 => 'out', 11 => 'nov', 12 => 'dez');
-                        $term_slug = isset($meses_slug_map[$release['mes']]) ? $meses_slug_map[$release['mes']] . '-' . $release['ano'] : '';
-                        $month_term = $term_slug ? get_term_by('slug', $term_slug, 'mes_de_lancamento') : null;
-                        $view_all_url = ($month_term && !is_wp_error($month_term)) ? get_term_link($month_term) : add_query_arg('mes_lancamento', $release['mes'], $catalog_url);
-                        ?>
-                        <a href="<?php echo esc_url($view_all_url); ?>" class="cm-btn cm-btn-outline cm-btn-view-all">
-                            Ver todos de <?php echo esc_html($release['mes_nome']); ?> (<?php echo esc_html($release['total']); ?>) <i class="ri-arrow-right-line"></i>
-                        </a>
-                    </div>
-                </div>
-
-                <?php if (!empty($release['product_ids'])) : ?>
-                    <div class="cm-tracks-grid">
-                        <?php foreach ($release['product_ids'] as $pid) : ?>
-                            <?php get_template_part('template-parts/card-midi', null, array(
-                                'product_id' => $pid,
-                                'midi'       => isset($midi_map[$pid]) ? $midi_map[$pid] : null,
-                            )); ?>
-                        <?php endforeach; ?>
-                    </div>
-                <?php else : ?>
-                    <div class="centralmidi-empty cm-empty-state">
-                        <i class="ri-music-2-line"></i>
-                        <p>Nenhum lançamento cadastrado para o mês de <?php echo esc_html($release['mes_nome']); ?> <?php echo esc_html($release['ano']); ?> ainda.</p>
-                    </div>
-                <?php endif; ?>
-            </section>
-        <?php endforeach; ?>
-    </div>
-    <?php
-    return ob_get_clean();
 }
 
 // 4. Customizações de Produtos e Loops (Otimizado com Caching)

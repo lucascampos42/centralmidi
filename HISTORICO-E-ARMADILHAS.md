@@ -928,3 +928,8 @@ demo está em uso, comparar com `BINARY demo_audio`.
 - **Gênero em lote por artista (2027-01-01):** aba Produtos, só no computador. O gênero mora em dois lugares, a
   taxonomia e `genero_id` na tabela do plugin: `cmidi_gravar_genero()` grava os dois. Um gênero novo precisa existir
   nos dois (MUSICA JAPONESA só estava na taxonomia). As 5 últimas trocas ficam em `cmidi_genero_lote_<hora>`.
+- **Home nova (2027-01-01):** `[get_featured]` agora mora em `inc/cmidi-home.php` (estilos, faixa Central MIDI, meses em
+  abas, artistas com foto), com `assets/css/home.css` e `assets/js/home.js`, que só carregam na home. A seção do
+  construtor é `dark` e força texto branco: as cores do miolo precisam de `!important`. A faixa sorteia entre 300 [CM]
+  guardadas por 6 h no transient `cmidi_home_casa`. A segunda newsletter saiu do conteúdo da página 14. Para voltar:
+  `~/backup-centralmidi/codigo-antes-2027-01-01-home-nova/` no servidor (código e `home-14-conteudo.txt`).
