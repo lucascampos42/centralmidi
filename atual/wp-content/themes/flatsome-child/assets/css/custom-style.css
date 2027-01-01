@@ -2746,8 +2746,7 @@ html .page-wrapper .cm-hub-tax-wrapper {
 }
 
 /* Texto corrido não acompanha a largura toda: linha longa demais cansa */
-html body.page:not(.home) .page-wrapper .col-inner > :is(p, ul, ol),
-html body.page-id-91 #content .col-inner :is(p, li) {
+html body.page:not(.home) .page-wrapper .col-inner > :is(p, ul, ol) {
   max-width: 95ch;
 }
 
@@ -3194,6 +3193,19 @@ html body .cm-inst {
   & .cm-inst-lista li > div { max-width: 68ch; }
   & .cm-inst-lista i { flex: 0 0 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--cm-accent-primary-subtle); color: var(--cm-accent-primary); font-size: 23px; }
 
+  /* Página Serviços */
+  & .cm-inst-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 5vw, 72px); }
+  & .cm-inst-passos { margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+  & .cm-inst-passos li { display: flex; gap: 18px; margin: 0; padding: 0 0 26px; counter-increment: passo; }
+  & .cm-inst-passos li::before { content: counter(passo); flex: 0 0 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--cm-acao); color: var(--cm-acao-texto); font-size: 18px; font-weight: 800; }
+  & .cm-inst-notas { margin: 18px 0 0; padding: 0; list-style: none; }
+  & .cm-inst-notas li { display: flex; gap: 10px; margin: 0; padding: 10px 0 0; color: var(--cm-text-muted); font-size: 14px; line-height: 1.5; }
+  & .cm-inst-notas i { color: var(--cm-accent-primary); font-size: 18px; }
+  & .cm-inst-ou a { color: var(--cm-accent-primary); overflow-wrap: anywhere; }
+  & .cm-inst-pagar { max-width: 720px; }
+  & .cm-inst-pagar h2 { margin-bottom: 8px; }
+  &.cm-inst-equipe .cm-inst-encomenda { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+
   & .cm-inst-contato { padding: clamp(20px, 2.4vw, 32px); border: 1px solid var(--cm-border-color); border-radius: 20px; background: var(--cm-bg-card); box-shadow: var(--cm-shadow-card); }
   & .cm-inst-contato h2 { margin-bottom: 16px; font-size: 24px; }
   & .cm-inst-whats { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 12px; background: #0b7a3e; color: #fff; font-size: 16px; font-weight: 700; }
@@ -3204,7 +3216,7 @@ html body .cm-inst {
   & .cm-contact-form :is(input, textarea)::placeholder { color: var(--cm-text-muted); opacity: 1; }
 
   & .cm-inst-chamada { text-align: center; }
-  & .cm-inst-chamada h2 { margin-bottom: 8px; color: #fff; }
+  & .cm-inst-chamada :is(h1, h2) { margin-bottom: 8px; color: #fff; }
   & .cm-inst-chamada p { margin-bottom: 22px; color: #e2e8f0; font-size: 18px; }
   & .cm-inst-botao { display: inline-flex; align-items: center; min-height: 50px; padding: 0 32px; border-radius: 12px; background: #e0c27a; color: #17130a; font-size: 16px; font-weight: 700; }
   & .cm-inst-botao:hover { background: #f0dca4; color: #17130a; }
@@ -3226,7 +3238,7 @@ html body .cm-inst {
   & :is(a, button):focus-visible { outline: 3px solid var(--cm-accent-primary); outline-offset: 3px; }
 
   @media (max-width: 1099px) {
-    & .cm-inst-grade, &.cm-inst-equipe .cm-inst-grade { grid-template-columns: minmax(0, 1fr); }
+    & .cm-inst-grade, &.cm-inst-equipe .cm-inst-grade, & .cm-inst-duas { grid-template-columns: minmax(0, 1fr); }
     & .cm-inst-lista li { gap: 14px; }
     & .cm-inst-lista i { flex-basis: 42px; height: 42px; font-size: 20px; }
   }
@@ -3272,6 +3284,14 @@ html body .cm-inst.cm-inst-news {
   @media (max-width: 849px) { --cm-pauta: 1100px; & .cm-news { grid-template-columns: minmax(0, 1fr); } & .cm-news p { font-size: 16px; } }
   @media (prefers-reduced-motion: reduce) { & .section-bg::before { animation: none; } }
 }
+/* A mesma faixa dentro da janela do topo */
+#cm-newsletter-modal .cm-modal-dialog { max-width: 560px; border-color: #5b5341; border-radius: 20px; background: #0c0f17; }
+#cm-newsletter-modal .cm-inst-news { padding: 56px 28px 32px !important; }
+#cm-newsletter-modal .section-bg { position: absolute; inset: 0; }
+#cm-newsletter-modal .cm-news { position: relative; grid-template-columns: minmax(0, 1fr); }
+#cm-newsletter-modal .cm-modal-close { top: 8px; right: 8px; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; background: none; border: 0; font-size: 24px; line-height: 1; }
+#cm-newsletter-modal .cm-modal-close:hover { background: rgb(255 255 255 / .1); transform: none; }
+@media (max-width: 549px) { #cm-newsletter-modal .cm-inst-news { padding: 56px 20px 24px !important; } }
 html body .cm-news-form {
   display: flex; flex-wrap: wrap; gap: 10px; margin: 0;
   & input[type="email"] { flex: 1 1 220px; width: auto; height: 52px; margin: 0; padding: 0 16px; border: 1px solid var(--cm-border-color); border-radius: 12px; background: var(--cm-bg-card); box-shadow: none; color: var(--cm-text-primary); font-size: 16px; }
@@ -3417,3 +3437,8 @@ html body .cm-footer-legal a, html body .cm-footer-legal button {
   text-decoration: underline;
 }
 @media (max-width: 600px) { .cm-cookies { left: 12px; bottom: 12px; } }
+
+/* Âncora (/#contato): sobe o ponto de parada para o título não ficar atrás do menu fixo */
+.scroll-to a[name] { position: relative; top: -115px; }
+/* Página feita só de faixas (Serviços): encosta no menu e no rodapé */
+body:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout):not(.woocommerce-account) #main > #content:has(> .cm-inst) { margin: 0 !important; padding: 0 !important; }

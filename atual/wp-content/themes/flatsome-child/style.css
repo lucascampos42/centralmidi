@@ -4643,68 +4643,6 @@ body.theme-light .cm-mobile-cart-val * {
     transform: rotate(90deg);
 }
 
-.cm-modal-banner {
-    position: relative;
-    padding: 35px 25px;
-    overflow: hidden;
-}
-
-.cm-modal-banner-bg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-size: cover;
-    background-position: center;
-    filter: brightness(0.35);
-    z-index: 1;
-}
-
-.cm-modal-banner-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(180deg, rgba(11, 17, 32, 0.85) 0%, rgba(11, 17, 32, 0.96) 100%);
-    z-index: 2;
-}
-
-.cm-modal-banner-content {
-    position: relative;
-    z-index: 3;
-}
-
-.cm-banner-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--cm-accent-primary-subtle);
-    color: var(--cm-accent-primary);
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 9999px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 10px;
-}
-
-.cm-banner-title {
-    font-size: 26px;
-    font-weight: 800;
-    color: #ffffff;
-    margin: 0 0 6px 0 !important;
-}
-
-.cm-banner-subtitle {
-    font-size: 14px;
-    color: var(--cm-text-muted);
-    margin: 0 0 20px 0 !important;
-    line-height: 1.45;
-}
-
 /* 8. Responsividade do Header */
 @media (max-width: 980px) {
     .cm-desktop-nav {
@@ -6625,18 +6563,6 @@ html {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
-}
-
-/* /servicos/: o conteúdo do construtor vinha com cinza fixo, ilegível no tema escuro */
-body.page-id-91 #content .section:not(:first-child),
-body.page-id-91 #content .section:not(:first-child) :is(p, li, h3, h4, strong, b, .section-title-main) {
-    color: var(--cm-text-secondary) !important;
-}
-
-body.page-id-91 #content li.bullet-arrow,
-body.page-id-91 #content .section-title b {
-    border-color: var(--cm-border-color) !important;
-    background-color: transparent;
 }
 
 /* Troca de página suave; o player fica parado no lugar */

@@ -342,22 +342,19 @@ if ($logo_id && function_exists('wp_get_attachment_image_src')) {
 </div>
 
 <!-- Lightbox Modal da Newsletter (Preservando formulário nativo) -->
-<div id="cm-newsletter-modal" class="cm-modal-overlay" style="display: none;" aria-hidden="true">
+<div id="cm-newsletter-modal" class="cm-modal-overlay" style="display: none;" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="cm-newsletter-titulo">
     <div class="cm-modal-dialog">
         <button type="button" class="cm-modal-close" id="cm-close-newsletter-modal" aria-label="Fechar newsletter">
             <i class="ri-close-line"></i>
         </button>
-        <div class="cm-modal-body">
-            <div class="cm-modal-banner">
-                <div class="cm-modal-banner-bg" style="background-image: url('https://centralmidi.com.br/wp-content/uploads/2020/05/banjo-1-scaled.jpg');"></div>
-                <div class="cm-modal-banner-overlay"></div>
-                <div class="cm-modal-banner-content">
-                    <span class="cm-banner-badge"><i class="ri-mail-star-line"></i> Central MIDI</span>
-                    <h3 class="cm-banner-title">Newsletter</h3>
-                    <p class="cm-banner-subtitle">Inscreva-se em nossa lista para receber promoções exclusivas, lançamentos e novidades musicais em primeira mão!</p>
-                    
-                    <?php echo cmidi_newsletter_formulario(); ?>
+        <div class="cm-inst cm-inst-news">
+            <div class="section-bg"></div>
+            <div class="cm-news">
+                <div>
+                    <h2 id="cm-newsletter-titulo">Receba os lançamentos por e-mail</h2>
+                    <p>Novos MIDIs, versões exclusivas e promoções da Central MIDI.</p>
                 </div>
+                <?php echo cmidi_newsletter_formulario(); ?>
             </div>
         </div>
     </div>

@@ -941,3 +941,8 @@ demo está em uso, comparar com `BINARY demo_audio`.
   `data-cm-src` no lugar do `src`; `assets/js/cookies.js` liga tudo no "Aceitar". Script novo de estatística ou anúncio
   precisa entrar na lista `$alvos`. O Analytics só conta quem aceita: não comparar com os meses anteriores.
   Cache de página inteira (hoje não há) quebraria isso, porque o HTML muda conforme o cookie `cm_cookies`.
+
+- **Serviços, Contato e Analytics (2027-01-01):** a página Serviços (91) usa as faixas `.cm-inst` da home; o texto fica no
+  banco. A âncora `#contato` fica dentro do quadro de contato (página 14) e o desconto do menu fixo está no CSS
+  (`.scroll-to a[name]`), não no JavaScript. O Site Kit ignora só a equipe (`contentCreators`): com a opção padrão,
+  que ignora logados, nenhuma compra chegava ao Analytics. `inc/cmidi-analise.php` envia `view_item` e `begin_checkout`.

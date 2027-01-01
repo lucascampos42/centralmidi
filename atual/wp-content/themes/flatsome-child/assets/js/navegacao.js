@@ -66,8 +66,8 @@
   function posicaoAncora(hash) {
     const nome = decodeURIComponent(hash.slice(1));
     const ancora = nome && (document.getElementById(nome) || document.getElementsByName(nome)[0]);
-    const topoFixo = document.getElementById('cm-main-header')?.offsetHeight || 0;
-    return ancora ? ancora.getBoundingClientRect().top + scrollY - topoFixo : 0;
+    // O desconto do menu fixo já está na âncora (.scroll-to, em custom-style.css).
+    return ancora ? ancora.getBoundingClientRect().top + scrollY : 0;
   }
 
   /**
